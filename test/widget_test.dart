@@ -1,0 +1,464 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pustaka_cilik/main.dart';
+import 'package:pustaka_cilik/models/phonics_curriculum.dart';
+import 'package:pustaka_cilik/services/speech_service.dart';
+import 'package:pustaka_cilik/state/app_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> pumpFrame(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
+void main() {
+  testWidgets(
+    'End-to-end click-through: empty/error states, profile creation, themes, lesson play, smart review, and parental gate',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final speech = SilentSpeechService();
+      final controller = AppController(speech: speech, injectedPrefs: prefs);
+
+      await controller.loadFromDevice(simulateError: true);
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      expect(find.text('Penyimpanan Perangkat Belum Siap'), findsOneWidget);
+      await tester.tap(find.text('Coba Muat Ulang Data'));
+      await pumpFrame(tester);
+
+      expect(
+        find.text('Belum ada profil anak di perangkat ini'),
+        findsOneWidget,
+      );
+      expect(find.text('Mode Malam'), findsOneWidget);
+      await tester.tap(find.text('Mode Malam'));
+      await pumpFrame(tester);
+      expect(controller.isDarkMode, isTrue);
+
+      await tester.tap(find.text('Mode Siang'));
+      await pumpFrame(tester);
+      expect(controller.isDarkMode, isFalse);
+
+      await tester.ensureVisible(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await tester.tap(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await pumpFrame(tester);
+      expect(
+        find.text('Tuliskan nama panggilan anak minimal 2 huruf.'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'Rani');
+      await tester.ensureVisible(find.text('6-7 tahun'));
+      await tester.tap(find.text('6-7 tahun'));
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await tester.tap(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await pumpFrame(tester);
+
+      expect(find.textContaining('Pembaca: Rani'), findsOneWidget);
+      expect(find.text('Mulai Pos Bunyi Vokal'), findsOneWidget);
+
+      await tester.tap(find.text('Mulai Pos Bunyi Vokal'));
+      await pumpFrame(tester);
+
+      final vokalLesson = NusantaraCurriculum.islands.first.lessons.first;
+      for (var i = 0; i < vokalLesson.items.length; i++) {
+        expect(find.text(vokalLesson.items[i].display), findsWidgets);
+        await tester.ensureVisible(find.text('Dengar Bunyi Jelas'));
+        await tester.tap(find.text('Dengar Bunyi Jelas'));
+        await pumpFrame(tester);
+        final nextBtn = i < vokalLesson.items.length - 1
+            ? 'Lanjut ke Bunyi Berikutnya'
+            : 'Lanjut ke Tahap Bermain';
+        await tester.ensureVisible(find.text(nextBtn));
+        await tester.tap(find.text(nextBtn));
+        await pumpFrame(tester);
+      }
+
+      for (var i = 0; i < vokalLesson.items.length; i++) {
+        final item = vokalLesson.items[i];
+        if (i == 0) {
+          final wrong = item.distractors.first;
+          await tester.ensureVisible(find.text(wrong));
+          await tester.tap(find.text(wrong));
+          await pumpFrame(tester);
+          expect(find.textContaining('Keping itu berbunyi'), findsOneWidget);
+        }
+        await tester.ensureVisible(find.text(item.display));
+        await tester.tap(find.text(item.display));
+        await pumpFrame(tester);
+
+        final advanceLabel = i < vokalLesson.items.length - 1
+            ? 'Lanjut ke Soal Berikutnya'
+            : 'Lihat Hasil Pos Belajar';
+        await tester.ensureVisible(find.text(advanceLabel));
+        await tester.tap(find.text(advanceLabel));
+        await pumpFrame(tester);
+      }
+
+      expect(find.textContaining('Selesai Dipelajari'), findsOneWidget);
+      expect(controller.activeProfile!.reviewItemIds, contains('vokal_a'));
+      await tester.ensureVisible(find.text('Kembali ke Peta Pulau Nusantara'));
+      await tester.tap(find.text('Kembali ke Peta Pulau Nusantara'));
+      await pumpFrame(tester);
+
+      expect(find.text('Latih Ulang 1 Butir Sekarang'), findsOneWidget);
+      await tester.ensureVisible(find.text('Latih Ulang 1 Butir Sekarang'));
+      await tester.tap(find.text('Latih Ulang 1 Butir Sekarang'));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('a').last);
+      await tester.tap(find.text('a').last);
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('Lihat Hasil Pos Belajar'));
+      await tester.tap(find.text('Lihat Hasil Pos Belajar'));
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('Kembali ke Peta Pulau Nusantara'));
+      await tester.tap(find.text('Kembali ke Peta Pulau Nusantara'));
+      await pumpFrame(tester);
+
+      expect(controller.activeProfile!.reviewItemIds, isEmpty);
+
+      await tester.tap(find.text('Pojok Orang Tua'));
+      await pumpFrame(tester);
+      expect(find.text('Gerbang Orang Tua'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '10');
+      await tester.tap(find.text('Buka Pojok Orang Tua'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Jawaban belum tepat'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '23');
+      await tester.tap(find.text('Buka Pojok Orang Tua'));
+      await pumpFrame(tester);
+
+      expect(find.text('Pojok Orang Tua: Rani'), findsOneWidget);
+      expect(find.text('1 dari 3 pos selesai'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Word builder lesson works and layout holds across phone, tablet, desktop, and 200% text scale without overflow',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Bima', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 780),
+            textScaler: TextScaler.linear(2.0),
+          ),
+          child: PustakaCilikApp(controller: controller),
+        ),
+      );
+      await pumpFrame(tester);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Ulang Pintar'));
+      await pumpFrame(tester);
+      expect(find.text('Dermaga Ulang Pintar'), findsOneWidget);
+      await tester.tap(find.text('Peta Pulau'));
+      await pumpFrame(tester);
+
+      tester.view.physicalSize = const Size(800, 1024);
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text('Pondok Cerita Kata'));
+      await tester.tap(find.text('Pondok Cerita Kata'));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Pos 3.1'));
+      await tester.tap(find.text('Buka Pos 3.1'));
+      await pumpFrame(tester);
+
+      final wordLesson = NusantaraCurriculum.islands[2].lessons.first;
+      for (var i = 0; i < wordLesson.items.length; i++) {
+        final nextBtn = i < wordLesson.items.length - 1
+            ? 'Lanjut ke Bunyi Berikutnya'
+            : 'Lanjut ke Tahap Bermain';
+        await tester.ensureVisible(find.text(nextBtn));
+        await tester.tap(find.text(nextBtn));
+        await pumpFrame(tester);
+      }
+
+      await tester.ensureVisible(find.text('bu'));
+      await tester.tap(find.text('bu'));
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('ku'));
+      await tester.tap(find.text('ku'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Berhasil dirangkai!'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Keyboard accessibility: Tab navigation reaches controls and Escape closes Parental Gate dialog',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Damar', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await pumpFrame(tester);
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      await tester.tap(find.text('Pojok Orang Tua'));
+      await pumpFrame(tester);
+      expect(find.text('Gerbang Orang Tua'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await pumpFrame(tester);
+      expect(find.text('Gerbang Orang Tua'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Hijaiyah Playground supports explore with harakat, quiz, and tracing tabs',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Aisyah', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Playground Hijaiyah'));
+      await tester.tap(find.text('Buka Playground Hijaiyah'));
+      await pumpFrame(tester);
+
+      expect(find.text('Taman Hijaiyah'), findsWidgets);
+      expect(find.text('Sentuh & Dengar'), findsOneWidget);
+
+      // Switch harakat to Fathah
+      await tester.ensureVisible(find.textContaining('Fathah'));
+      await tester.tap(find.textContaining('Fathah'));
+      await pumpFrame(tester);
+
+      // Switch to Tebak Huruf quiz tab
+      await tester.ensureVisible(find.text('Tebak Huruf'));
+      await tester.tap(find.text('Tebak Huruf'));
+      await pumpFrame(tester);
+      expect(find.text('Tebak Huruf Hijaiyah!'), findsOneWidget);
+
+      // Switch to Tulis Huruf tracing tab
+      await tester.ensureVisible(find.text('Tulis Huruf'));
+      await tester.tap(find.text('Tulis Huruf'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Latihan Tulis:'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Matching Worksheet Playground supports split-body lines, odd-one-out (color/type/shape), and circle-same modes',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Nadia', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Main Worksheet Cocokkan'));
+      await tester.tap(find.text('Main Worksheet Cocokkan'));
+      await pumpFrame(tester);
+
+      expect(find.text('Lembar Cocokkan & STEM'), findsWidgets);
+      expect(find.text('Lengkapi Sebelah Badan'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Robot Kiri'));
+      await tester.tap(find.text('Robot Kiri'));
+      await pumpFrame(tester);
+      expect(find.textContaining('pasangan untuk Robot Kiri'), findsOneWidget);
+
+      // Switch to Pilih yang Berbeda (Warna, Jenis, Bentuk)
+      await tester.ensureVisible(find.text('Pilih yang Berbeda'));
+      await tester.tap(find.text('Pilih yang Berbeda'));
+      await pumpFrame(tester);
+      expect(find.text('Mana Robot yang warnanya berbeda?'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Robot Merah'));
+      await tester.tap(find.text('Robot Merah'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Hore, tepat!'), findsOneWidget);
+
+      // Verify auto-advance advances automatically after ~1.3s
+      await tester.pump(const Duration(milliseconds: 1350));
+      await pumpFrame(tester);
+      expect(find.text('Mana Kuda yang warnanya berbeda?'), findsOneWidget);
+
+      // Switch filter to Beda Bentuk (5)
+      await tester.ensureVisible(find.text('Beda Bentuk (5)'));
+      await tester.tap(find.text('Beda Bentuk (5)'));
+      await pumpFrame(tester);
+      expect(find.text('Mana yang bentuknya berbeda?'), findsOneWidget);
+
+      // Switch to Tantangan STEM tab
+      await tester.ensureVisible(find.text('Tantangan STEM'));
+      await tester.tap(find.text('Tantangan STEM'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Lanjutkan polanya!'), findsOneWidget);
+
+      // Switch to Lingkari yang Sama mode
+      await tester.ensureVisible(find.text('Lingkari yang Sama'));
+      await tester.tap(find.text('Lingkari yang Sama'));
+      await pumpFrame(tester);
+      expect(find.text('Cari Semua Gambar Robot'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Alphabet Tracing Playground shows guided node stroke order and navigates A-Z',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Raka', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Latihan Tracing Alfabet A-Z'));
+      await tester.tap(find.text('Latihan Tracing Alfabet A-Z'));
+      await pumpFrame(tester);
+
+      expect(find.text('Taman Alfabet & Tracing'), findsWidgets);
+      expect(find.text('Huruf A untuk Apel'), findsOneWidget);
+      expect(find.textContaining('Ini huruf A (Apel)'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Huruf Berikutnya'));
+      await tester.tap(find.text('Huruf Berikutnya'));
+      await pumpFrame(tester);
+      expect(find.text('Huruf B untuk Bola'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Number Garden supports 0-9 guided tracing, 1-10 counting, and visual addition/subtraction',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Zaki', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Kebun Angka 0-10'));
+      await tester.tap(find.text('Buka Kebun Angka 0-10'));
+      await pumpFrame(tester);
+
+      expect(find.text('Kebun Angka 0-10'), findsWidgets);
+      expect(find.text('Angka 1 (Satu)'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Hitung Benda 1-10'));
+      await tester.tap(find.text('Hitung Benda 1-10'));
+      await pumpFrame(tester);
+      expect(find.text('Hitung Benda di Keranjang!'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Banyak & Sedikit'));
+      await tester.tap(find.text('Banyak & Sedikit'));
+      await pumpFrame(tester);
+      expect(find.textContaining('LEBIH BANYAK?'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Keranjang Kiri'));
+      await tester.tap(find.text('Keranjang Kiri'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Hore, tepat!'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Tambah & Kurang'));
+      await tester.tap(find.text('Tambah & Kurang'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Berapa jumlah 1 + 1 Apel?'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

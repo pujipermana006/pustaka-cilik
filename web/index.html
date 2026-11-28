@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PustakaCilik: aplikasi belajar fonik, suku kata, dan membaca Bahasa Indonesia untuk anak usia 3 sampai 7 tahun bersama Tarsius Kecil.">
+  <meta name="theme-color" content="#FBF6EC">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PustakaCilik">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>PustakaCilik: Belajar Fonik &amp; Membaca Anak</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FBF6EC;
+      color: #261F18;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a[href], button, summary, select, label[for], [role="button"], [role="tab"], [role="switch"] {
+      cursor: pointer;
+    }
+    :disabled, [aria-disabled="true"] {
+      cursor: not-allowed;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    .boot-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .boot-card {
+      max-width: 440px;
+      margin: auto;
+      padding: 28px 24px;
+      background-color: #F3EADA;
+      border: 2px solid #7D6B55;
+      border-radius: 20px;
+    }
+    .boot-card h1 {
+      margin: 0 0 10px;
+      font-size: 1.6rem;
+      line-height: 1.25;
+      color: #261F18;
+    }
+    .boot-card p {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #594A3C;
+    }
+    .boot-footer {
+      font-size: 0.875rem;
+      color: #594A3C;
+    }
+  </style>
+</head>
+<body>
+  <div id="boot-landmarks" class="boot-shell">
+    <header>
+      <strong>PustakaCilik</strong>
+    </header>
+    <main>
+      <div class="boot-card" role="status" aria-live="polite">
+        <h1>Menyiapkan Pulau Belajar PustakaCilik</h1>
+        <p>Memuat modul fonik, suku kata, dan suara Bahasa Indonesia untuk perangkat ini...</p>
+      </div>
+    </main>
+    <footer class="boot-footer">
+      Belajar membaca bertahap tanpa iklan dan tanpa batas waktu.
+    </footer>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var boot = document.getElementById('boot-landmarks');
+      if (boot) {
+        boot.remove();
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
