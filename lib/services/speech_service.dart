@@ -25,15 +25,15 @@ abstract class SpeechService {
 }
 
 class DeviceSpeechService implements SpeechService {
-  DeviceSpeechService() {
-    _configureTts();
-  }
-
-  final AudioPlayer _player = AudioPlayer();
-  final FlutterTts _tts = FlutterTts();
+  // Lazily created on first user interaction so iOS Safari never stalls during app boot.
+  AudioPlayer? _player;
+  FlutterTts? _tts;
   bool _soundEnabled = true;
   bool _ttsReady = false;
   String? _lastSpokenText;
+
+  AudioPlayer _ensurePlayer() => _player ??= AudioPlayer();
+  FlutterTts _ensureTts() => _tts ??= FlutterTts();
 
   @override
   bool get soundEnabled => _soundEnabled;
@@ -43,12 +43,12 @@ class DeviceSpeechService implements SpeechService {
 
   Future<void> _configureTts() async {
     try {
-      await _tts.setLanguage('id-ID');
-      await _tts.setPitch(1.0);
-      await _tts.setVolume(1.0);
+      final tts = _ensureTts();
+      await tts.setLanguage('id-ID');
+      await tts.setPitch(1.0);
+      await tts.setVolume(1.0);
 
-      // Prefer natural Indonesian neural/Google voices over robotic compact defaults.
-      final rawVoices = await _tts.getVoices;
+      final rawVoices = await tts.getVoices;
       if (rawVoices is List) {
         Map<String, String>? bestVoice;
         var bestScore = -1;
@@ -86,7 +86,7 @@ class DeviceSpeechService implements SpeechService {
         }
 
         if (bestVoice != null) {
-          await _tts.setVoice(bestVoice);
+          await tts.setVoice(bestVoice);
         }
       }
 
@@ -110,10 +110,11 @@ class DeviceSpeechService implements SpeechService {
   }) async {
     if (!_soundEnabled) return true;
     try {
-      await _tts.stop();
-      await _player.stop();
-      await _player.setPlaybackRate(playbackRate);
-      await _player.play(AssetSource('audio/$fileNameWithoutExt.mp3'));
+      await _tts?.stop();
+      final player = _ensurePlayer();
+      await player.stop();
+      await player.setPlaybackRate(playbackRate);
+      await player.play(AssetSource('audio/$fileNameWithoutExt.mp3'));
       return true;
     } catch (_) {
       return false;
@@ -208,25 +209,26 @@ class DeviceSpeechService implements SpeechService {
     _lastSpokenText = text;
     if (!_soundEnabled) return;
     try {
-      await _player.stop();
+      await _player?.stop();
       if (!_ttsReady) {
         await _configureTts();
       }
+      final tts = _ensureTts();
       final normalRate = kIsWeb ? 0.94 : 0.48;
       final slowRate = kIsWeb ? 0.72 : 0.34;
-      await _tts.setSpeechRate(slow ? slowRate : normalRate);
-      await _tts.stop();
-      await _tts.speak(text);
+      await tts.setSpeechRate(slow ? slowRate : normalRate);
+      await tts.stop();
+      await tts.speak(text);
     } catch (_) {}
   }
 
   @override
   Future<void> stop() async {
     try {
-      await _player.stop();
+      await _player?.stop();
     } catch (_) {}
     try {
-      await _tts.stop();
+      await _tts?.stop();
     } catch (_) {}
   }
 }

@@ -132,7 +132,16 @@ void main() {
       await pumpFrame(tester);
       expect(find.textContaining('Jawaban belum tepat'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), '23');
+      // Parse the randomized adult math prompt "Berapa hasil A + B?"
+      final questionWidget = tester.widget<Text>(
+        find.textContaining('Berapa hasil '),
+      );
+      final match =
+          RegExp(r'(\d+)\s*\+\s*(\d+)').firstMatch(questionWidget.data ?? '')!;
+      final expectedSum =
+          int.parse(match.group(1)!) + int.parse(match.group(2)!);
+
+      await tester.enterText(find.byType(TextField), '$expectedSum');
       await tester.tap(find.text('Buka Pojok Orang Tua'));
       await pumpFrame(tester);
 

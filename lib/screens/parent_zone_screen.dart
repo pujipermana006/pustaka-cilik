@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../models/child_profile.dart';
@@ -25,9 +27,17 @@ class _ParentalGateDialog extends StatefulWidget {
 
 class _ParentalGateDialogState extends State<_ParentalGateDialog> {
   final TextEditingController _answerController = TextEditingController();
-  static const int _left = 14;
-  static const int _right = 9;
+  late final int _left;
+  late final int _right;
   String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = Random();
+    _left = 11 + rng.nextInt(9);
+    _right = 6 + rng.nextInt(7);
+  }
 
   @override
   void dispose() {
@@ -79,10 +89,12 @@ class _ParentalGateDialogState extends State<_ParentalGateDialog> {
               TextField(
                 controller: _answerController,
                 keyboardType: TextInputType.number,
+                maxLength: 6,
                 autofocus: true,
                 onSubmitted: (_) => _verify(),
                 decoration: const InputDecoration(
                   hintText: 'Ketik angka hasil penjumlahan',
+                  counterText: '',
                 ),
               ),
               if (_errorText != null) ...[

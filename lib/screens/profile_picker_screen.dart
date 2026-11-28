@@ -375,11 +375,13 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
           TextField(
             controller: _nameController,
             focusNode: _nameFocus,
+            maxLength: 32,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitNewProfile(),
             decoration: const InputDecoration(
               hintText: 'Contoh: Rani',
+              counterText: '',
               prefixIcon: Icon(Icons.face_rounded),
             ),
           ),
