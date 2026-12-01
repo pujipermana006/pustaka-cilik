@@ -8,6 +8,7 @@ import '../widgets/nusantara_map_buildings.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import 'alphabet_tracing_screen.dart';
+import 'coloring_studio_screen.dart';
 import 'hijaiyah_playground_screen.dart';
 import 'lesson_play_screen.dart';
 import 'matching_playground_screen.dart';
@@ -98,6 +99,16 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => NumberGardenScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openColoringStudio() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ColoringStudioScreen(
           controller: widget.controller,
         ),
       ),
@@ -508,6 +519,15 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         accentColor: palette.junglePrimary,
         shadowColor: palette.jungleShadow,
         onTap: _openNumberGarden,
+      ),
+      _MapLandmarkCard(
+        buildingKind: MapBuildingKind.coloringStudio,
+        title: 'Sanggar Mewarnai',
+        subtitle: 'Warnai pemandangan & karakter lucu',
+        badgeLabel: 'Buka Sanggar Mewarnai',
+        accentColor: palette.berryPurple,
+        shadowColor: palette.berryShadow,
+        onTap: _openColoringStudio,
       ),
     ];
 

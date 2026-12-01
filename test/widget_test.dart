@@ -470,4 +470,56 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Sanggar Mewarnai: fill a region, undo, switch to character pages',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Laras', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Sanggar Mewarnai'));
+      await tester.tap(find.text('Buka Sanggar Mewarnai'));
+      await pumpFrame(tester);
+      expect(find.text('Sanggar Mewarnai'), findsWidgets);
+      expect(find.text('0/14 Bagian'), findsOneWidget);
+
+      // Pilih krayon biru lalu ketuk langit (tengah atas kanvas).
+      await tester.tap(find.bySemanticsLabel('Krayon Biru'));
+      await pumpFrame(tester);
+      final canvas = find.byKey(const ValueKey('coloring-canvas'));
+      await tester.ensureVisible(canvas);
+      final rect = tester.getRect(canvas);
+      await tester.tapAt(Offset(rect.center.dx, rect.top + rect.height * 0.1));
+      await pumpFrame(tester);
+      expect(find.text('1/14 Bagian'), findsOneWidget);
+      expect(find.textContaining('Langit jadi warna biru'), findsOneWidget);
+
+      await tester.tap(find.text('Urungkan'));
+      await pumpFrame(tester);
+      expect(find.text('0/14 Bagian'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Karakter'));
+      await tester.tap(find.text('Karakter'));
+      await pumpFrame(tester);
+      expect(find.text('Tarsius Kecil'), findsWidgets);
+      expect(find.text('Ikan Badut'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

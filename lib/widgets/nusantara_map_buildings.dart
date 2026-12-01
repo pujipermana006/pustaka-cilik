@@ -8,6 +8,7 @@ enum MapBuildingKind {
   hijaiyahDome,
   stemWorkshop,
   numberGarden,
+  coloringStudio,
 }
 
 class MapBuildingArt extends StatelessWidget {
@@ -51,7 +52,8 @@ class _MapBuildingPainter extends CustomPainter {
       MapBuildingKind.syllableLighthouse => const Color(0xFF7DD3FC),
       MapBuildingKind.hijaiyahDome => const Color(0xFFC4B5FD),
       MapBuildingKind.stemWorkshop => const Color(0xFFFED7AA),
-      _ => const Color(0xFF6EE7B7),
+      MapBuildingKind.coloringStudio => const Color(0xFFFBCFE8),
+      _ =>const Color(0xFF6EE7B7),
     };
     canvas.drawOval(
       Rect.fromCenter(
@@ -85,7 +87,79 @@ class _MapBuildingPainter extends CustomPainter {
         _drawStemWorkshop(canvas, w, h);
       case MapBuildingKind.numberGarden:
         _drawNumberGarden(canvas, w, h);
+      case MapBuildingKind.coloringStudio:
+        _drawColoringStudio(canvas, w, h);
     }
+  }
+
+  void _drawColoringStudio(Canvas canvas, double w, double h) {
+    final s = _stroke(2.6);
+    // Kaki kuda-kuda lukis
+    canvas.drawLine(Offset(w * 0.34, h * 0.86), Offset(w * 0.44, h * 0.30), s);
+    canvas.drawLine(Offset(w * 0.66, h * 0.86), Offset(w * 0.56, h * 0.30), s);
+    canvas.drawLine(Offset(w * 0.50, h * 0.84), Offset(w * 0.50, h * 0.30), s);
+
+    // Kanvas putih dengan pelangi & matahari kecil
+    final board = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.24, h * 0.14, w * 0.52, h * 0.44),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(board, Paint()..color = Colors.white);
+    canvas.save();
+    canvas.clipRRect(board);
+    const bands = [Color(0xFFFF6B6B), Color(0xFFFFC226), Color(0xFF24B47E)];
+    for (var i = 0; i < bands.length; i++) {
+      canvas.drawCircle(
+        Offset(w * 0.50, h * 0.62),
+        w * (0.26 - i * 0.05),
+        Paint()
+          ..color = bands[i]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.05,
+      );
+    }
+    canvas.drawCircle(
+      Offset(w * 0.66, h * 0.24),
+      w * 0.045,
+      Paint()..color = const Color(0xFFFFC226),
+    );
+    canvas.restore();
+    canvas.drawRRect(board, s);
+
+    // Palet cat kayu
+    final palette = Path()
+      ..addOval(Rect.fromCenter(
+        center: Offset(w * 0.74, h * 0.74),
+        width: w * 0.34,
+        height: h * 0.20,
+      ));
+    canvas.drawPath(palette, Paint()..color = const Color(0xFFE8B57A));
+    canvas.drawPath(palette, s);
+    const dots = [
+      Color(0xFF2EA3F2),
+      Color(0xFFFF6B6B),
+      Color(0xFFFFE066),
+      Color(0xFF8B6CF6),
+    ];
+    for (var i = 0; i < dots.length; i++) {
+      canvas.drawCircle(
+        Offset(w * (0.64 + i * 0.06), h * (0.72 + (i.isEven ? 0 : 0.04))),
+        w * 0.022,
+        Paint()..color = dots[i],
+      );
+    }
+
+    // Kuas
+    canvas.drawLine(
+      Offset(w * 0.16, h * 0.86),
+      Offset(w * 0.28, h * 0.64),
+      _stroke(4)..color = const Color(0xFF8D5524),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.29, h * 0.62),
+      w * 0.03,
+      Paint()..color = const Color(0xFFFF6B6B),
+    );
   }
 
   void _drawSoundTreehouse(Canvas canvas, double w, double h) {
