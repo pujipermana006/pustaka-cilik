@@ -593,4 +593,56 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Rumah Kartu Memori: switches themes/levels and flips cards cleanly',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Raka', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Main Kartu Memori'));
+      await tester.tap(find.text('Main Kartu Memori'));
+      await pumpFrame(tester);
+
+      expect(find.text('Rumah Kartu Memori'), findsWidgets);
+      expect(find.text('0/3 Pasang'), findsOneWidget);
+
+      // Flip the first card
+      final card0 = find.byKey(const ValueKey('memory-card-0'));
+      await tester.ensureVisible(card0);
+      await tester.tap(card0);
+      await pumpFrame(tester);
+      expect(find.textContaining('Cari satu lagi yang sama'), findsOneWidget);
+
+      // Switch level to Sedang (8)
+      await tester.ensureVisible(find.text('Sedang (8)'));
+      await tester.tap(find.text('Sedang (8)'));
+      await pumpFrame(tester);
+      expect(find.text('0/4 Pasang'), findsOneWidget);
+
+      // Switch theme to Hewan Lucu
+      await tester.ensureVisible(find.text('Hewan Lucu'));
+      await tester.tap(find.text('Hewan Lucu'));
+      await pumpFrame(tester);
+      expect(find.text('0/4 Pasang'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

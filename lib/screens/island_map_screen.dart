@@ -12,6 +12,7 @@ import 'coloring_studio_screen.dart';
 import 'hijaiyah_playground_screen.dart';
 import 'lesson_play_screen.dart';
 import 'matching_playground_screen.dart';
+import 'memory_match_screen.dart';
 import 'number_garden_screen.dart';
 import 'parent_zone_screen.dart';
 
@@ -109,6 +110,16 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ColoringStudioScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openMemoryMatch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MemoryMatchScreen(
           controller: widget.controller,
         ),
       ),
@@ -528,6 +539,15 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         accentColor: palette.berryPurple,
         shadowColor: palette.berryShadow,
         onTap: _openColoringStudio,
+      ),
+      _MapLandmarkCard(
+        buildingKind: MapBuildingKind.memoryHouse,
+        title: 'Rumah Kartu Memori',
+        subtitle: 'Cocokkan pasangan bus, hewan & buah',
+        badgeLabel: 'Main Kartu Memori',
+        accentColor: palette.oceanBlue,
+        shadowColor: palette.oceanShadow,
+        onTap: _openMemoryMatch,
       ),
     ];
 

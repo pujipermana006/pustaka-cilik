@@ -9,6 +9,7 @@ enum MapBuildingKind {
   stemWorkshop,
   numberGarden,
   coloringStudio,
+  memoryHouse,
 }
 
 class MapBuildingArt extends StatelessWidget {
@@ -53,6 +54,7 @@ class _MapBuildingPainter extends CustomPainter {
       MapBuildingKind.hijaiyahDome => const Color(0xFFC4B5FD),
       MapBuildingKind.stemWorkshop => const Color(0xFFFED7AA),
       MapBuildingKind.coloringStudio => const Color(0xFFFBCFE8),
+      MapBuildingKind.memoryHouse => const Color(0xFFBAE6FD),
       _ => const Color(0xFF6EE7B7),
     };
     canvas.drawOval(
@@ -89,6 +91,8 @@ class _MapBuildingPainter extends CustomPainter {
         _drawNumberGarden(canvas, w, h);
       case MapBuildingKind.coloringStudio:
         _drawColoringStudio(canvas, w, h);
+      case MapBuildingKind.memoryHouse:
+        _drawMemoryHouse(canvas, w, h);
     }
   }
 
@@ -494,6 +498,66 @@ class _MapBuildingPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.64 - tp.height / 2));
+  }
+
+  void _drawMemoryHouse(Canvas canvas, double w, double h) {
+    final s = _stroke(2.6);
+    // Warm cream pavilion walls
+    final walls = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.20, h * 0.44, w * 0.60, h * 0.40),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(walls, Paint()..color = const Color(0xFFFFF8EA));
+    canvas.drawRRect(walls, s);
+
+    // Bright ocean-blue arched roof
+    final roof = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.14, h * 0.28, w * 0.72, h * 0.18),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(roof, Paint()..color = const Color(0xFF2EA3F2));
+    canvas.drawRRect(roof, s);
+
+    // Two playful matching cards peeking above the roof
+    final leftCard = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.28, h * 0.10, w * 0.20, h * 0.22),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(leftCard, Paint()..color = const Color(0xFFFFC226));
+    canvas.drawRRect(leftCard, s);
+
+    final rightCard = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.52, h * 0.10, w * 0.20, h * 0.22),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(rightCard, Paint()..color = const Color(0xFFFF6B6B));
+    canvas.drawRRect(rightCard, s);
+
+    // Matching stars on both cards
+    canvas.drawCircle(
+      Offset(w * 0.38, h * 0.21),
+      w * 0.045,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.62, h * 0.21),
+      w * 0.045,
+      Paint()..color = Colors.white,
+    );
+
+    // Friendly twin windows on the house facade
+    final w1 = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.28, h * 0.54, w * 0.18, h * 0.22),
+      const Radius.circular(6),
+    );
+    final w2 = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.54, h * 0.54, w * 0.18, h * 0.22),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(w1, Paint()..color = const Color(0xFF7DD3FC));
+    canvas.drawRRect(w1, s);
+    canvas.drawRRect(w2, Paint()..color = const Color(0xFF7DD3FC));
+    canvas.drawRRect(w2, s);
   }
 
   @override
