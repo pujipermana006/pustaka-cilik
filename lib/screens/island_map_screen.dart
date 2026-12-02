@@ -8,7 +8,6 @@ import '../widgets/nusantara_map_buildings.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import 'alphabet_tracing_screen.dart';
-import 'bus_drawing_screen.dart';
 import 'coloring_studio_screen.dart';
 import 'hijaiyah_playground_screen.dart';
 import 'lesson_play_screen.dart';
@@ -110,16 +109,6 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ColoringStudioScreen(
-          controller: widget.controller,
-        ),
-      ),
-    );
-  }
-
-  void _openBusDrawing() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BusDrawingScreen(
           controller: widget.controller,
         ),
       ),
@@ -534,20 +523,11 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
       _MapLandmarkCard(
         buildingKind: MapBuildingKind.coloringStudio,
         title: 'Sanggar Mewarnai',
-        subtitle: 'Warnai pemandangan & karakter lucu',
+        subtitle: 'Warnai pemandangan, karakter & bus Tayo',
         badgeLabel: 'Buka Sanggar Mewarnai',
         accentColor: palette.berryPurple,
         shadowColor: palette.berryShadow,
         onTap: _openColoringStudio,
-      ),
-      _MapLandmarkCard(
-        buildingKind: MapBuildingKind.busArtGarage,
-        title: 'Garasi Gambar Bus',
-        subtitle: 'Gambar & warnai Tayo, Lani, Rogi, Gani',
-        badgeLabel: 'Buka Garasi Gambar Bus',
-        accentColor: palette.oceanBlue,
-        shadowColor: palette.oceanShadow,
-        onTap: _openBusDrawing,
       ),
     ];
 

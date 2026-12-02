@@ -97,6 +97,28 @@ class ColoringPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
+    if (page.badgeText != null && page.badgeCenter != null) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: page.badgeText,
+          style: const TextStyle(
+            color: _inkLine,
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.0,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(
+        canvas,
+        Offset(
+          page.badgeCenter!.dx - tp.width / 2,
+          page.badgeCenter!.dy - tp.height / 2,
+        ),
+      );
+    }
+
     canvas.restore();
   }
 

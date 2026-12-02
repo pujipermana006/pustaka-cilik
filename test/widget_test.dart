@@ -524,7 +524,7 @@ void main() {
   );
 
   testWidgets(
-    'Garasi Gambar Bus: switches between Tayo, Lani, Rogi, Gani canvases and toggles drawing tools',
+    'Sanggar Mewarnai Bus Tayo: switches between Tayo, Lani, Rogi, Gani and shows always-visible example',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -545,39 +545,50 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Garasi Gambar Bus'));
-      await tester.tap(find.text('Buka Garasi Gambar Bus'));
+      await tester.ensureVisible(find.text('Buka Sanggar Mewarnai'));
+      await tester.tap(find.text('Buka Sanggar Mewarnai'));
       await pumpFrame(tester);
 
-      expect(find.text('Garasi Gambar Bus'), findsWidgets);
-      expect(find.text('Bus Tayo 120'), findsOneWidget);
+      // Contoh Warna preview is always visible directly without toggling a button
+      expect(find.byKey(const ValueKey('coloring-example-preview')), findsOneWidget);
 
-      // Switch to Lani
-      await tester.tap(find.text('Lani'));
+      // Switch to Bus Tayo category
+      await tester.ensureVisible(find.text('Bus Tayo'));
+      await tester.tap(find.text('Bus Tayo'));
       await pumpFrame(tester);
-      expect(find.text('Bus Lani 02'), findsOneWidget);
 
-      // Switch to Rogi
-      await tester.tap(find.text('Rogi'));
-      await pumpFrame(tester);
-      expect(find.text('Bus Rogi 1000'), findsOneWidget);
+      expect(find.text('Bus Tayo 120'), findsWidgets);
+      expect(find.text('Bus Lani 02'), findsWidgets);
+      expect(find.text('Bus Rogi 1000'), findsWidgets);
+      expect(find.text('Bus Gani 1339'), findsWidgets);
 
-      // Switch to Gani
-      await tester.tap(find.text('Gani'));
+      // Fill sky on Bus Tayo canvas
+      await tester.tap(find.bySemanticsLabel('Krayon Biru'));
       await pumpFrame(tester);
-      expect(find.text('Bus Gani 1339'), findsOneWidget);
+      final canvas = find.byKey(const ValueKey('coloring-canvas'));
+      await tester.ensureVisible(canvas);
+      final rect = tester.getRect(canvas);
+      await tester.tapAt(
+        Offset(rect.left + rect.width * 0.05, rect.top + rect.height * 0.1),
+      );
+      await pumpFrame(tester);
+      expect(find.textContaining('Langit jadi warna biru'), findsOneWidget);
 
-      // Toggle Isi Warna tool
-      await tester.ensureVisible(find.text('Isi Warna'));
-      await tester.tap(find.text('Isi Warna'));
+      // Switch to Lani, Rogi, and Gani
+      await tester.ensureVisible(find.bySemanticsLabel('Gambar Bus Lani 02'));
+      await tester.tap(find.bySemanticsLabel('Gambar Bus Lani 02'));
       await pumpFrame(tester);
-      expect(find.textContaining('Isi Warna aktif!'), findsOneWidget);
+      expect(find.textContaining('Ini Lani'), findsOneWidget);
 
-      // Toggle Contoh Warna
-      await tester.ensureVisible(find.text('Contoh Warna'));
-      await tester.tap(find.text('Contoh Warna'));
+      await tester.ensureVisible(find.bySemanticsLabel('Gambar Bus Rogi 1000'));
+      await tester.tap(find.bySemanticsLabel('Gambar Bus Rogi 1000'));
       await pumpFrame(tester);
-      expect(find.text('Tutup Contoh'), findsOneWidget);
+      expect(find.textContaining('Ini Rogi'), findsOneWidget);
+
+      await tester.ensureVisible(find.bySemanticsLabel('Gambar Bus Gani 1339'));
+      await tester.tap(find.bySemanticsLabel('Gambar Bus Gani 1339'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Ini Gani'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     },

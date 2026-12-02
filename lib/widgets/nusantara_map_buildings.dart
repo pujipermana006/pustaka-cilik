@@ -9,7 +9,6 @@ enum MapBuildingKind {
   stemWorkshop,
   numberGarden,
   coloringStudio,
-  busArtGarage,
 }
 
 class MapBuildingArt extends StatelessWidget {
@@ -54,7 +53,6 @@ class _MapBuildingPainter extends CustomPainter {
       MapBuildingKind.hijaiyahDome => const Color(0xFFC4B5FD),
       MapBuildingKind.stemWorkshop => const Color(0xFFFED7AA),
       MapBuildingKind.coloringStudio => const Color(0xFFFBCFE8),
-      MapBuildingKind.busArtGarage => const Color(0xFFBAE6FD),
       _ => const Color(0xFF6EE7B7),
     };
     canvas.drawOval(
@@ -91,8 +89,6 @@ class _MapBuildingPainter extends CustomPainter {
         _drawNumberGarden(canvas, w, h);
       case MapBuildingKind.coloringStudio:
         _drawColoringStudio(canvas, w, h);
-      case MapBuildingKind.busArtGarage:
-        _drawBusArtGarage(canvas, w, h);
     }
   }
 
@@ -498,65 +494,6 @@ class _MapBuildingPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.64 - tp.height / 2));
-  }
-
-  void _drawBusArtGarage(Canvas canvas, double w, double h) {
-    final s = _stroke(2.6);
-    // Colorful bus art garage walls
-    final walls = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.16, h * 0.40, w * 0.68, h * 0.44),
-      const Radius.circular(14),
-    );
-    canvas.drawRRect(walls, Paint()..color = const Color(0xFFFFF8EA));
-    canvas.drawRRect(walls, s);
-
-    // Rainbow striped roof (Tayo Blue, Lani Yellow, Rogi Green, Gani Red)
-    final roofRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.12, h * 0.24, w * 0.76, h * 0.18),
-      const Radius.circular(12),
-    );
-    canvas.save();
-    canvas.clipRRect(roofRect);
-    final colors = [
-      const Color(0xFF2EA3F2),
-      const Color(0xFFFFC226),
-      const Color(0xFF24B47E),
-      const Color(0xFFFF5A5F),
-    ];
-    final stripeW = (w * 0.76) / 4;
-    for (var i = 0; i < 4; i++) {
-      canvas.drawRect(
-        Rect.fromLTWH(w * 0.12 + i * stripeW, h * 0.24, stripeW + 1, h * 0.18),
-        Paint()..color = colors[i],
-      );
-    }
-    canvas.restore();
-    canvas.drawRRect(roofRect, s);
-
-    // Cute mini blue bus peeking out of the garage bay
-    final bay = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.28, h * 0.48, w * 0.44, h * 0.36),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(bay, Paint()..color = const Color(0xFF2EA3F2));
-    canvas.drawRRect(bay, s);
-
-    // Mini bus windshield & eyes
-    final win = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.33, h * 0.53, w * 0.34, h * 0.14),
-      const Radius.circular(6),
-    );
-    canvas.drawRRect(win, Paint()..color = const Color(0xFFE0F7FF));
-    canvas.drawRRect(win, s);
-    canvas.drawCircle(
-        Offset(w * 0.43, h * 0.60), w * 0.032, Paint()..color = const Color(0xFF2B221A));
-    canvas.drawCircle(
-        Offset(w * 0.57, h * 0.60), w * 0.032, Paint()..color = const Color(0xFF2B221A));
-    // Mini headlights
-    canvas.drawCircle(
-        Offset(w * 0.36, h * 0.75), w * 0.032, Paint()..color = const Color(0xFFFFE066));
-    canvas.drawCircle(
-        Offset(w * 0.64, h * 0.75), w * 0.032, Paint()..color = const Color(0xFFFFE066));
   }
 
   @override

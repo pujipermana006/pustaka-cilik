@@ -5,7 +5,7 @@ import 'dart:ui';
 const double kColoringCanvasWidth = 400;
 const double kColoringCanvasHeight = 300;
 
-enum ColoringCategory { scenery, character }
+enum ColoringCategory { scenery, character, bus }
 
 class CrayonColor {
   const CrayonColor(this.name, this.color);
@@ -72,6 +72,9 @@ class ColoringPage {
     required this.prompt,
     required this.regions,
     Path? details,
+    this.audioKey,
+    this.badgeText,
+    this.badgeCenter,
   }) : details = details ?? Path();
 
   final String id;
@@ -86,6 +89,13 @@ class ColoringPage {
 
   /// Garis hiasan (tidak bisa diwarnai) yang digambar di atas semua bagian.
   final Path details;
+
+  /// Opsional: kunci audio MP3 khusus (misalnya `bus_tayo`).
+  final String? audioKey;
+
+  /// Opsional: nomor/teks papan bus yang digambar di kanvas.
+  final String? badgeText;
+  final Offset? badgeCenter;
 
   /// Mencari bagian paling atas yang memuat titik (dalam koordinat virtual).
   ColoringRegion? hitTest(Offset point) {
@@ -219,6 +229,10 @@ class ColoringCatalog {
     _tarsius(),
     _cat(),
     _clownfish(),
+    _busTayo(),
+    _busLani(),
+    _busRogi(),
+    _busGani(),
   ];
 
   static List<ColoringPage> byCategory(ColoringCategory category) =>
@@ -690,4 +704,166 @@ class ColoringCatalog {
       ],
     );
   }
+
+  // ------------------------- BUS TAYO & TEMAN -------------------------
+
+  static ColoringPage _busPage({
+    required String id,
+    required String title,
+    required String number,
+    required String audioKey,
+    required String prompt,
+    required CrayonColor bodyColor,
+    required CrayonColor stripeColor,
+    bool hasEyelashes = false,
+    bool hasSportyBrows = false,
+  }) {
+    final body = Path()
+      ..addRRect(
+        RRect.fromRectAndCorners(
+          const Rect.fromLTWH(56, 86, 288, 152),
+          topLeft: const Radius.circular(42),
+          topRight: const Radius.circular(30),
+          bottomLeft: const Radius.circular(18),
+          bottomRight: const Radius.circular(18),
+        ),
+      );
+
+    final details = Path();
+    _sunRays(details, 346, 44, 24, 33);
+
+    // Garis putus-putus jalan
+    for (double x = 18; x < 380; x += 56) {
+      details
+        ..moveTo(x, 274)
+        ..lineTo(x + 28, 274);
+    }
+
+    // Spion samping depan
+    details
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(38, 126, 12, 28),
+          const Radius.circular(5),
+        ),
+      )
+      ..moveTo(50, 140)
+      ..lineTo(58, 140);
+
+    // Senyum ceria di hidung bus
+    details
+      ..moveTo(86, 198)
+      ..quadraticBezierTo(116, 214, 146, 198);
+
+    // Bulu mata lucu untuk Lani
+    if (hasEyelashes) {
+      for (final cx in const [100.0, 134.0]) {
+        details
+          ..moveTo(cx - 8, 126)
+          ..lineTo(cx - 13, 120)
+          ..moveTo(cx + 8, 126)
+          ..lineTo(cx + 13, 120);
+      }
+    }
+
+    // Alis lincah untuk Rogi
+    if (hasSportyBrows) {
+      details
+        ..moveTo(88, 120)
+        ..lineTo(108, 124)
+        ..moveTo(126, 124)
+        ..lineTo(146, 120);
+    }
+
+    return ColoringPage(
+      id: id,
+      title: title,
+      category: ColoringCategory.bus,
+      prompt: prompt,
+      audioKey: audioKey,
+      badgeText: number,
+      badgeCenter: const Offset(200, 74),
+      details: details,
+      regions: [
+        _r('langit', 'Langit', _rect(0, 0, 400, 238), Crayons.biruMuda),
+        _r('matahari', 'Matahari', _circle(346, 44, 19), Crayons.kuning),
+        _r('awan', 'Awan', _cloud(86, 44, 0.72), Crayons.putih),
+        _r('jalan', 'Jalan', _rect(0, 238, 400, 62), Crayons.abuAbu),
+        _r('atap', 'Papan nomor', _rrect(144, 60, 112, 28, 10), Crayons.putih),
+        _r('badan', 'Badan bus', body, bodyColor),
+        _r(
+          'garis',
+          'Garis bus',
+          _intersect(body, _rect(56, 184, 288, 26)),
+          stripeColor,
+        ),
+        _r('kaca_depan', 'Kaca depan', _rrect(72, 104, 88, 68, 14),
+            Crayons.biruMuda),
+        _r('mata_kiri', 'Mata kiri', _circle(100, 138, 12), Crayons.putih),
+        _r('pupil_kiri', 'Bola mata kiri', _circle(98, 139, 6), Crayons.hitam),
+        _r('mata_kanan', 'Mata kanan', _circle(134, 138, 12), Crayons.putih),
+        _r('pupil_kanan', 'Bola mata kanan', _circle(132, 139, 6),
+            Crayons.hitam),
+        _r('kaca_tengah', 'Kaca tengah', _rrect(176, 108, 70, 58, 10),
+            Crayons.biruMuda),
+        _r('kaca_belakang', 'Kaca belakang', _rrect(260, 108, 68, 58, 10),
+            Crayons.biruMuda),
+        _r('lampu_kiri', 'Lampu kiri', _circle(74, 198, 9), Crayons.kuning),
+        _r('lampu_kanan', 'Lampu kanan', _circle(158, 198, 9), Crayons.kuning),
+        _r('bumper', 'Bumper', _rrect(44, 218, 312, 22, 10), Crayons.abuAbu),
+        _r('roda_depan', 'Roda depan', _circle(124, 240, 30), Crayons.hitam),
+        _r('velg_depan', 'Velg depan', _circle(124, 240, 13), Crayons.putih),
+        _r('roda_belakang', 'Roda belakang', _circle(280, 240, 30),
+            Crayons.hitam),
+        _r('velg_belakang', 'Velg belakang', _circle(280, 240, 13),
+            Crayons.putih),
+      ],
+    );
+  }
+
+  static ColoringPage _busTayo() => _busPage(
+        id: 'bus_tayo',
+        title: 'Bus Tayo 120',
+        number: '120',
+        audioKey: 'bus_tayo',
+        prompt:
+            'Ini Tayo, bus kecil berwarna biru bernomor seratus dua puluh! Ayo warnai Tayo!',
+        bodyColor: Crayons.biru,
+        stripeColor: Crayons.kuning,
+      );
+
+  static ColoringPage _busLani() => _busPage(
+        id: 'bus_lani',
+        title: 'Bus Lani 02',
+        number: '02',
+        audioKey: 'bus_lani',
+        prompt:
+            'Ini Lani, bus kuning yang ramah bernomor nol dua! Ayo warnai Lani!',
+        bodyColor: Crayons.kuning,
+        stripeColor: Crayons.merahMuda,
+        hasEyelashes: true,
+      );
+
+  static ColoringPage _busRogi() => _busPage(
+        id: 'bus_rogi',
+        title: 'Bus Rogi 1000',
+        number: '1000',
+        audioKey: 'bus_rogi',
+        prompt:
+            'Ini Rogi, bus hijau yang lincah bernomor seribu! Ayo warnai Rogi!',
+        bodyColor: Crayons.hijau,
+        stripeColor: Crayons.kuning,
+        hasSportyBrows: true,
+      );
+
+  static ColoringPage _busGani() => _busPage(
+        id: 'bus_gani',
+        title: 'Bus Gani 1339',
+        number: '1339',
+        audioKey: 'bus_gani',
+        prompt:
+            'Ini Gani, bus merah yang baik hati bernomor seribu tiga ratus tiga puluh sembilan! Ayo warnai Gani!',
+        bodyColor: Crayons.merah,
+        stripeColor: Crayons.kuning,
+      );
 }

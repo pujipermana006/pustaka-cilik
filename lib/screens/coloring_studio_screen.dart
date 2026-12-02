@@ -37,7 +37,6 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
       ColoringCatalog.byCategory(ColoringCategory.scenery).first;
   CrayonColor _crayon = Crayons.merah;
   bool _eraser = false;
-  bool _showExample = false;
   final List<_FillStep> _history = <_FillStep>[];
   String _feedback =
       'Pilih krayon, lalu ketuk bagian gambar yang ingin diwarnai.';
@@ -58,11 +57,14 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
     setState(() {
       _page = page;
       _history.clear();
-      _showExample = false;
       _mood = TarsiusMood.speaking;
       _feedback = page.prompt;
     });
-    widget.controller.speech.speak(page.prompt);
+    if (page.audioKey != null) {
+      widget.controller.speech.playBus(page.audioKey!, page.prompt);
+    } else {
+      widget.controller.speech.speak(page.prompt);
+    }
   }
 
   void _selectCrayon(CrayonColor crayon) {
@@ -249,6 +251,14 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
               : StoryButtonVariant.secondary,
           onPressed: () => _selectCategory(ColoringCategory.character),
         ),
+        StoryActionButton(
+          label: 'Bus Tayo',
+          icon: Icons.directions_bus_rounded,
+          variant: _category == ColoringCategory.bus
+              ? StoryButtonVariant.ocean
+              : StoryButtonVariant.secondary,
+          onPressed: () => _selectCategory(ColoringCategory.bus),
+        ),
       ],
     );
   }
@@ -413,28 +423,23 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        StoryActionButton(
-          label: _showExample ? 'Tutup Contoh' : 'Lihat Contoh Warna',
-          icon: Icons.lightbulb_rounded,
-          variant: StoryButtonVariant.accent,
-          fullWidth: true,
-          onPressed: () => setState(() => _showExample = !_showExample),
+        const SizedBox(height: 16),
+        Text(
+          'Contoh Warna',
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        if (_showExample) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Contoh saja, boleh pakai warna kesukaanmu!',
-            style: Theme.of(context).textTheme.bodyMedium,
+        const SizedBox(height: 6),
+        Container(
+          key: const ValueKey('coloring-example-preview'),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.controlBorder, width: 2),
           ),
-          const SizedBox(height: 6),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.controlBorder, width: 2),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ExcludeSemantics(
+          clipBehavior: Clip.antiAlias,
+          child: ExcludeSemantics(
+            child: Opacity(
+              opacity: 0.92,
               child: ColoringCanvas(
                 page: _page,
                 fills: _exampleFills(_page),
@@ -442,7 +447,7 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
               ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }
