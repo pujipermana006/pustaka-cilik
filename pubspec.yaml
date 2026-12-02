@@ -60,6 +60,7 @@ flutter:
     - assets/audio/hijaiyah/
     - assets/audio/alphabet/
     - assets/audio/numbers/
+    - assets/audio/buses/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

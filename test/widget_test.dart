@@ -522,4 +522,64 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Garasi Gambar Bus: switches between Tayo, Lani, Rogi, Gani canvases and toggles drawing tools',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Bima', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Garasi Gambar Bus'));
+      await tester.tap(find.text('Buka Garasi Gambar Bus'));
+      await pumpFrame(tester);
+
+      expect(find.text('Garasi Gambar Bus'), findsWidgets);
+      expect(find.text('Bus Tayo 120'), findsOneWidget);
+
+      // Switch to Lani
+      await tester.tap(find.text('Lani'));
+      await pumpFrame(tester);
+      expect(find.text('Bus Lani 02'), findsOneWidget);
+
+      // Switch to Rogi
+      await tester.tap(find.text('Rogi'));
+      await pumpFrame(tester);
+      expect(find.text('Bus Rogi 1000'), findsOneWidget);
+
+      // Switch to Gani
+      await tester.tap(find.text('Gani'));
+      await pumpFrame(tester);
+      expect(find.text('Bus Gani 1339'), findsOneWidget);
+
+      // Toggle Isi Warna tool
+      await tester.ensureVisible(find.text('Isi Warna'));
+      await tester.tap(find.text('Isi Warna'));
+      await pumpFrame(tester);
+      expect(find.textContaining('Isi Warna aktif!'), findsOneWidget);
+
+      // Toggle Contoh Warna
+      await tester.ensureVisible(find.text('Contoh Warna'));
+      await tester.tap(find.text('Contoh Warna'));
+      await pumpFrame(tester);
+      expect(find.text('Tutup Contoh'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

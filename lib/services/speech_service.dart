@@ -21,6 +21,7 @@ abstract class SpeechService {
   Future<void> playHijaiyah(String audioKey, String fallbackText);
   Future<void> playAlphabet(String letterKey, String fallbackText);
   Future<void> playNumber(String audioKey, String fallbackText);
+  Future<void> playBus(String busKey, String fallbackText);
   Future<void> stop();
 }
 
@@ -205,6 +206,17 @@ class DeviceSpeechService implements SpeechService {
   }
 
   @override
+  Future<void> playBus(String busKey, String fallbackText) async {
+    _lastSpokenText = fallbackText;
+    if (!_soundEnabled) return;
+
+    final played = await _playBundledAudio('buses/$busKey');
+    if (!played) {
+      await speak(fallbackText);
+    }
+  }
+
+  @override
   Future<void> speak(String text, {bool slow = false}) async {
     _lastSpokenText = text;
     if (!_soundEnabled) return;
@@ -288,6 +300,11 @@ class SilentSpeechService implements SpeechService {
 
   @override
   Future<void> playNumber(String audioKey, String fallbackText) async {
+    _lastSpokenText = fallbackText;
+  }
+
+  @override
+  Future<void> playBus(String busKey, String fallbackText) async {
     _lastSpokenText = fallbackText;
   }
 
