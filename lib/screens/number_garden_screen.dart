@@ -829,29 +829,31 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                                   width: 3,
                                 ),
                               ),
-                              child: AnimatedBuilder(
-                                animation: _demoController,
-                                builder: (context, _) {
-                                  return CustomPaint(
-                                    size: canvasSize,
-                                    painter: _NumberStrokePainter(
-                                      guide: guide,
-                                      activeStrokeIndex: _activeStrokeIndex,
-                                      reachedNodeIndex: _reachedNodeIndex,
-                                      livePointerPos: _livePointerPos,
-                                      strokeColor: activeCrayon,
-                                      trackColor: palette.controlBorder
-                                          .withValues(alpha: 0.45),
-                                      startNodeColor: palette.junglePrimary,
-                                      nextNodeColor: palette.mangoAccent,
-                                      lineColor: palette.controlBorder
-                                          .withValues(alpha: 0.50),
-                                      demoProgress: _showingDemo
-                                          ? _demoController.value
-                                          : null,
-                                    ),
-                                  );
-                                },
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: _demoController,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      size: canvasSize,
+                                      painter: _NumberStrokePainter(
+                                        guide: guide,
+                                        activeStrokeIndex: _activeStrokeIndex,
+                                        reachedNodeIndex: _reachedNodeIndex,
+                                        livePointerPos: _livePointerPos,
+                                        strokeColor: activeCrayon,
+                                        trackColor: palette.controlBorder
+                                            .withValues(alpha: 0.45),
+                                        startNodeColor: palette.junglePrimary,
+                                        nextNodeColor: palette.mangoAccent,
+                                        lineColor: palette.controlBorder
+                                            .withValues(alpha: 0.50),
+                                        demoProgress: _showingDemo
+                                            ? _demoController.value
+                                            : null,
+                                      ),
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),

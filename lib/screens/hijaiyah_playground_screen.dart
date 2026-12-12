@@ -711,8 +711,10 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
                             ),
                           ),
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _TraceCanvasPainter(strokes: _strokes),
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _TraceCanvasPainter(strokes: _strokes),
+                              ),
                             ),
                           ),
                         ],

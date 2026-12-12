@@ -24,9 +24,12 @@ class MapBuildingArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size * 1.12, size),
-      painter: _MapBuildingPainter(kind: kind),
+    return RepaintBoundary(
+      child: CustomPaint(
+        isComplex: true,
+        size: Size(size * 1.12, size),
+        painter: _MapBuildingPainter(kind: kind),
+      ),
     );
   }
 }

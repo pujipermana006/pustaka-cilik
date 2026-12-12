@@ -37,8 +37,23 @@ class _TarsiusMascotState extends State<TarsiusMascot>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 750),
+    );
+    // Play a single gentle greeting hop on mount, then rest at 0fps to save battery.
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(covariant TarsiusMascot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mood != widget.mood) {
+      _playBounce();
+    }
+  }
+
+  void _playBounce() {
+    if (!mounted) return;
+    _controller.forward(from: 0);
   }
 
   @override
@@ -52,31 +67,38 @@ class _TarsiusMascotState extends State<TarsiusMascot>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduce = context.reduceMotion;
 
-    Widget art = AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = reduce ? 0.5 : _controller.value;
-        final bob = reduce
-            ? 0.0
-            : math.sin(t * math.pi * 2) *
-                (widget.mood == TarsiusMood.happy ? 4.5 : 2.2);
-        return Transform.translate(
-          offset: Offset(0, bob),
-          child: CustomPaint(
-            size: Size.square(widget.size),
-            painter: _TarsiusPainter(
-              mood: widget.mood,
-              isDark: isDark,
-              earWiggle: reduce ? 0.0 : (t - 0.5) * 0.08,
+    Widget art = RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = reduce ? 0.0 : _controller.value;
+          // Single smooth sine-wave hop (0 -> peak -> 0) that settles cleanly to rest.
+          final wave = math.sin(t * math.pi);
+          final bob = reduce
+              ? 0.0
+              : -wave * (widget.mood == TarsiusMood.happy ? 5.5 : 3.0);
+          final wiggle = reduce ? 0.0 : math.sin(t * math.pi * 2) * 0.06;
+          return Transform.translate(
+            offset: Offset(0, bob),
+            child: CustomPaint(
+              size: Size.square(widget.size),
+              painter: _TarsiusPainter(
+                mood: widget.mood,
+                isDark: isDark,
+                earWiggle: wiggle,
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
 
     if (widget.onTap != null) {
       art = GestureDetector(
-        onTap: widget.onTap,
+        onTap: () {
+          _playBounce();
+          widget.onTap!();
+        },
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: art,
@@ -336,25 +358,26 @@ class TropicalWorldBackdrop extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  palette.skyTop,
-                  palette.skyBottom,
-                  palette.paperBackground,
-                ],
-                stops: const [0.0, 0.35, 1.0],
+          child: RepaintBoundary(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      palette.skyTop,
+                      palette.skyBottom,
+                      palette.paperBackground,
+                    ],
+                    stops: const [0.0, 0.35, 1.0],
+                  ),
+                ),
+                child: CustomPaint(
+                  isComplex: true,
+                  painter: _WorldSceneryPainter(isDark: isDark),
+                ),
               ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _WorldSceneryPainter(isDark: isDark),
             ),
           ),
         ),

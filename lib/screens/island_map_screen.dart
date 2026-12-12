@@ -663,9 +663,12 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
           child: Stack(
             children: [
               Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: MapAdventurePathPainter(isDark: isDark),
+                child: RepaintBoundary(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      isComplex: true,
+                      painter: MapAdventurePathPainter(isDark: isDark),
+                    ),
                   ),
                 ),
               ),

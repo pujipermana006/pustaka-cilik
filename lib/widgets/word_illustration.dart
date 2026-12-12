@@ -19,8 +19,11 @@ class IslandSceneBanner extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(
-          painter: _IslandScenePainter(kind: kind),
+        child: RepaintBoundary(
+          child: CustomPaint(
+            isComplex: true,
+            painter: _IslandScenePainter(kind: kind),
+          ),
         ),
       ),
     );

@@ -28,12 +28,15 @@ class ColoringCanvas extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final scale = constraints.maxWidth / kColoringCanvasWidth;
-          final paint = CustomPaint(
-            size: Size(constraints.maxWidth, constraints.maxHeight),
-            painter: ColoringPainter(
-              page: page,
-              fills: fills,
-              lineWidth: lineWidth,
+          final paint = RepaintBoundary(
+            child: CustomPaint(
+              isComplex: true,
+              size: Size(constraints.maxWidth, constraints.maxHeight),
+              painter: ColoringPainter(
+                page: page,
+                fills: fills,
+                lineWidth: lineWidth,
+              ),
             ),
           );
           if (onRegionTap == null) return paint;

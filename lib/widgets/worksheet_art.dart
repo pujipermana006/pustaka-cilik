@@ -46,13 +46,16 @@ class WorksheetArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final art = CustomPaint(
-      size: Size.square(size),
-      painter: _WorksheetArtPainter(
-        kind: kind,
-        tintOverride: tintOverride,
-        isShadow: isShadow,
-        isDark: isDark,
+    final art = RepaintBoundary(
+      child: CustomPaint(
+        isComplex: true,
+        size: Size.square(size),
+        painter: _WorksheetArtPainter(
+          kind: kind,
+          tintOverride: tintOverride,
+          isShadow: isShadow,
+          isDark: isDark,
+        ),
       ),
     );
 
