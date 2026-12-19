@@ -1,0 +1,1286 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../state/app_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/story_controls.dart';
+import '../widgets/tarsius_mascot.dart';
+
+enum _DishKind {
+  nasiGoreng,
+  pizza,
+  jusBuah,
+  mieBasoSohun,
+}
+
+enum _CookingStage {
+  picking,
+  cooking,
+  served,
+}
+
+class _IngredientSpec {
+  const _IngredientSpec({
+    required this.id,
+    required this.name,
+    required this.color,
+    required this.icon,
+  });
+
+  final String id;
+  final String name;
+  final Color color;
+  final IconData icon;
+}
+
+class _DishSpec {
+  const _DishSpec({
+    required this.kind,
+    required this.title,
+    required this.shortLabel,
+    required this.actionLabel,
+    required this.cookingVerb,
+    required this.accentColor,
+    required this.icon,
+    required this.ingredients,
+  });
+
+  final _DishKind kind;
+  final String title;
+  final String shortLabel;
+  final String actionLabel;
+  final String cookingVerb;
+  final Color accentColor;
+  final IconData icon;
+  final List<_IngredientSpec> ingredients;
+}
+
+const List<_DishSpec> _kDishes = [
+  _DishSpec(
+    kind: _DishKind.nasiGoreng,
+    title: 'Nasi Goreng Ceria',
+    shortLabel: 'Nasi Goreng',
+    actionLabel: 'Aduk-Aduk!',
+    cookingVerb: 'mengaduk nasi goreng di wajan',
+    accentColor: Color(0xFFFF8A4C),
+    icon: Icons.rice_bowl_rounded,
+    ingredients: [
+      _IngredientSpec(
+        id: 'nasi',
+        name: 'Nasi',
+        color: Color(0xFFFFF8E7),
+        icon: Icons.rice_bowl_rounded,
+      ),
+      _IngredientSpec(
+        id: 'telur',
+        name: 'Telur',
+        color: Color(0xFFFFC226),
+        icon: Icons.egg_rounded,
+      ),
+      _IngredientSpec(
+        id: 'wortel',
+        name: 'Wortel',
+        color: Color(0xFFFF7A2F),
+        icon: Icons.eco_rounded,
+      ),
+      _IngredientSpec(
+        id: 'kecap',
+        name: 'Kecap',
+        color: Color(0xFF5C3317),
+        icon: Icons.water_drop_rounded,
+      ),
+      _IngredientSpec(
+        id: 'sosis',
+        name: 'Sosis',
+        color: Color(0xFFE55353),
+        icon: Icons.lunch_dining_rounded,
+      ),
+      _IngredientSpec(
+        id: 'daun_bawang',
+        name: 'Daun Bawang',
+        color: Color(0xFF24B47E),
+        icon: Icons.grass_rounded,
+      ),
+    ],
+  ),
+  _DishSpec(
+    kind: _DishKind.pizza,
+    title: 'Pizza / Roti Isi',
+    shortLabel: 'Pizza',
+    actionLabel: 'Panggang di Oven!',
+    cookingVerb: 'memanggang pizza di oven',
+    accentColor: Color(0xFFFF5A5F),
+    icon: Icons.local_pizza_rounded,
+    ingredients: [
+      _IngredientSpec(
+        id: 'saus',
+        name: 'Saus Tomat',
+        color: Color(0xFFE53935),
+        icon: Icons.water_drop_rounded,
+      ),
+      _IngredientSpec(
+        id: 'keju',
+        name: 'Keju',
+        color: Color(0xFFFFD43B),
+        icon: Icons.layers_rounded,
+      ),
+      _IngredientSpec(
+        id: 'tomat',
+        name: 'Tomat',
+        color: Color(0xFFFF4D4F),
+        icon: Icons.circle_rounded,
+      ),
+      _IngredientSpec(
+        id: 'jamur',
+        name: 'Jamur',
+        color: Color(0xFFC8A98E),
+        icon: Icons.park_rounded,
+      ),
+      _IngredientSpec(
+        id: 'sosis_pizza',
+        name: 'Sosis',
+        color: Color(0xFFD94848),
+        icon: Icons.lunch_dining_rounded,
+      ),
+      _IngredientSpec(
+        id: 'selada',
+        name: 'Sayur Hijau',
+        color: Color(0xFF24B47E),
+        icon: Icons.eco_rounded,
+      ),
+    ],
+  ),
+  _DishSpec(
+    kind: _DishKind.jusBuah,
+    title: 'Jus Buah Segar',
+    shortLabel: 'Jus Buah',
+    actionLabel: 'Nyalakan Blender!',
+    cookingVerb: 'memblender jus buah segar',
+    accentColor: Color(0xFF24B47E),
+    icon: Icons.local_drink_rounded,
+    ingredients: [
+      _IngredientSpec(
+        id: 'mangga',
+        name: 'Mangga',
+        color: Color(0xFFFFB703),
+        icon: Icons.brightness_5_rounded,
+      ),
+      _IngredientSpec(
+        id: 'stroberi',
+        name: 'Stroberi',
+        color: Color(0xFFFF4D6D),
+        icon: Icons.favorite_rounded,
+      ),
+      _IngredientSpec(
+        id: 'pisang',
+        name: 'Pisang',
+        color: Color(0xFFFFE066),
+        icon: Icons.bakery_dining_rounded,
+      ),
+      _IngredientSpec(
+        id: 'semangka',
+        name: 'Semangka',
+        color: Color(0xFFEF476F),
+        icon: Icons.pie_chart_rounded,
+      ),
+      _IngredientSpec(
+        id: 'susu',
+        name: 'Susu',
+        color: Color(0xFFFFFBF0),
+        icon: Icons.local_cafe_rounded,
+      ),
+      _IngredientSpec(
+        id: 'es_batu',
+        name: 'Es Batu',
+        color: Color(0xFF90E0EF),
+        icon: Icons.ac_unit_rounded,
+      ),
+    ],
+  ),
+  _DishSpec(
+    kind: _DishKind.mieBasoSohun,
+    title: 'Mie Baso Sohun',
+    shortLabel: 'Mie Baso',
+    actionLabel: 'Rebus & Aduk!',
+    cookingVerb: 'memasak mie baso sohun hangat',
+    accentColor: Color(0xFF2EA3F2),
+    icon: Icons.ramen_dining_rounded,
+    ingredients: [
+      _IngredientSpec(
+        id: 'mie',
+        name: 'Mie Kuning',
+        color: Color(0xFFFFC93C),
+        icon: Icons.ramen_dining_rounded,
+      ),
+      _IngredientSpec(
+        id: 'sohun',
+        name: 'Sohun',
+        color: Color(0xFFF1F5F9),
+        icon: Icons.waves_rounded,
+      ),
+      _IngredientSpec(
+        id: 'bakso',
+        name: 'Bakso',
+        color: Color(0xFF9C7A65),
+        icon: Icons.sports_baseball_rounded,
+      ),
+      _IngredientSpec(
+        id: 'sawi',
+        name: 'Sawi Hijau',
+        color: Color(0xFF24B47E),
+        icon: Icons.eco_rounded,
+      ),
+      _IngredientSpec(
+        id: 'kuah',
+        name: 'Kuah Kaldu',
+        color: Color(0xFFF6D58E),
+        icon: Icons.soup_kitchen_rounded,
+      ),
+      _IngredientSpec(
+        id: 'kecap_mie',
+        name: 'Kecap & Saus',
+        color: Color(0xFF7B3F00),
+        icon: Icons.water_drop_rounded,
+      ),
+    ],
+  ),
+];
+
+class CookingKitchenScreen extends StatefulWidget {
+  const CookingKitchenScreen({
+    super.key,
+    required this.controller,
+  });
+
+  final AppController controller;
+
+  @override
+  State<CookingKitchenScreen> createState() => _CookingKitchenScreenState();
+}
+
+class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
+  static const int _maxCookSteps = 4;
+
+  int _dishIndex = 0;
+  _CookingStage _stage = _CookingStage.picking;
+  final List<String> _addedIngredients = <String>[];
+  int _cookSteps = 0;
+  int _dishesServed = 0;
+  bool _tasted = false;
+  TarsiusMood _mood = TarsiusMood.happy;
+  String _feedback =
+      'Ayo masak bebas! Ketuk bahan kesukaanmu untuk masuk ke wajan.';
+
+  _DishSpec get _dish => _kDishes[_dishIndex];
+
+  void _selectDish(int index) {
+    if (index == _dishIndex && _stage == _CookingStage.picking) return;
+    setState(() {
+      _dishIndex = index;
+      _stage = _CookingStage.picking;
+      _addedIngredients.clear();
+      _cookSteps = 0;
+      _tasted = false;
+      _mood = TarsiusMood.speaking;
+      _feedback =
+          'Ayo buat ${_dish.title}! Pilih bahan apa saja yang kamu suka.';
+    });
+    widget.controller.speech.speak('Ayo masak ${_dish.title}!');
+  }
+
+  void _addIngredient(_IngredientSpec ing) {
+    if (_stage == _CookingStage.served) return;
+    setState(() {
+      if (_stage == _CookingStage.cooking) {
+        _stage = _CookingStage.picking;
+      }
+      _addedIngredients.add(ing.id);
+      _mood = TarsiusMood.happy;
+      _feedback =
+          '${ing.name} masuk! Boleh tambah bahan lagi atau langsung ${_dish.actionLabel.toLowerCase()}';
+    });
+    widget.controller.speech.speak(ing.name);
+  }
+
+  void _cookStepTap() {
+    if (_addedIngredients.isEmpty) {
+      setState(() {
+        _mood = TarsiusMood.calm;
+        _feedback = 'Masukkan minimal 1 bahan dulu sebelum dimasak ya!';
+      });
+      widget.controller.speech.speak('Pilih bahannya dulu ya!');
+      return;
+    }
+
+    final nextSteps = _cookSteps + 1;
+    if (nextSteps < _maxCookSteps) {
+      setState(() {
+        _stage = _CookingStage.cooking;
+        _cookSteps = nextSteps;
+        _mood = TarsiusMood.speaking;
+        _feedback =
+            'Asyik! Terus ketuk untuk ${_dish.cookingVerb} ($nextSteps/$_maxCookSteps)...';
+      });
+      widget.controller.speech.playClip(
+        'sfx_correct',
+        'Aduk terus!',
+      );
+    } else {
+      setState(() {
+        _stage = _CookingStage.served;
+        _cookSteps = _maxCookSteps;
+        _dishesServed++;
+        _tasted = false;
+        _mood = TarsiusMood.happy;
+        _feedback =
+            'Hore! ${_dish.title} buatanmu sudah matang dan siap disajikan!';
+      });
+      widget.controller.speech.playClip(
+        'sfx_lesson_done',
+        'Hore! ${_dish.title} buatanmu sudah matang! Nyamm, enak sekali!',
+      );
+    }
+  }
+
+  void _tasteDish() {
+    setState(() {
+      _tasted = true;
+      _mood = TarsiusMood.happy;
+      _feedback = 'Nyamm! Kata Tarsius, ${_dish.title} buatanmu enak sekali!';
+    });
+    widget.controller.speech.playClip(
+      'sfx_correct',
+      'Nyamm! Enak sekali! Terima kasih koki cilik!',
+    );
+  }
+
+  void _resetCurrentDish() {
+    setState(() {
+      _stage = _CookingStage.picking;
+      _addedIngredients.clear();
+      _cookSteps = 0;
+      _tasted = false;
+      _mood = TarsiusMood.calm;
+      _feedback = 'Siap masak ${_dish.title} lagi! Pilih bahan kesukaanmu.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return TropicalWorldBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          leading: Padding(
+            padding: const EdgeInsets.all(6),
+            child: IconButton(
+              tooltip: 'Kembali ke Peta Pulau',
+              icon: const Icon(Icons.arrow_back_rounded, size: 28),
+              onPressed: () {
+                widget.controller.speech.stop();
+                Navigator.of(context).pop();
+              },
+            ),
+          ),
+          title: const Text('Dapur Cilik'),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: StatusTag(
+                label: '$_dishesServed Hidangan',
+                icon: Icons.restaurant_rounded,
+                emphasized: _dishesServed > 0,
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 860;
+              final pad = constraints.maxWidth >= 640 ? 28.0 : 14.0;
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(pad, 8, pad, 36),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 4 Menu Selector Tabs
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (var i = 0; i < _kDishes.length; i++)
+                              StoryActionButton(
+                                label: _kDishes[i].shortLabel,
+                                icon: _kDishes[i].icon,
+                                variant: i == _dishIndex
+                                    ? (i == 0
+                                        ? StoryButtonVariant.coral
+                                        : i == 1
+                                            ? StoryButtonVariant.accent
+                                            : i == 2
+                                                ? StoryButtonVariant.jungle
+                                                : StoryButtonVariant.ocean)
+                                    : StoryButtonVariant.secondary,
+                                onPressed: () => _selectDish(i),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Main Kitchen Card
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: palette.elevatedSurface,
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.cardRadius),
+                            border: Border.all(
+                              color: _dish.accentColor.withValues(alpha: 0.7),
+                              width: 2.4,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Tarsius Chef Guide
+                              Row(
+                                children: [
+                                  TarsiusMascot(
+                                    size: 58,
+                                    mood: _mood,
+                                    onTap: () => widget.controller.speech
+                                        .speak(_feedback),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _dish.title,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Semantics(
+                                          liveRegion: true,
+                                          child: Text(
+                                            _feedback,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+
+                              if (isWide)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 6,
+                                      child: _buildCookingStage(palette),
+                                    ),
+                                    const SizedBox(width: 18),
+                                    Expanded(
+                                      flex: 5,
+                                      child: _buildIngredientShelf(palette),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                _buildCookingStage(palette),
+                                const SizedBox(height: 16),
+                                _buildIngredientShelf(palette),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCookingStage(AppPalette palette) {
+    final progress = _cookSteps / _maxCookSteps;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Visual Cooking Station (Wok / Oven Pizza / Blender / Noodle Bowl)
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBF2),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: palette.controlBorder, width: 2.2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(
+                    key: const ValueKey('cooking-station-canvas'),
+                    isComplex: true,
+                    painter: _CookingStationPainter(
+                      dish: _dish,
+                      addedIds: _addedIngredients,
+                      cookStep: _cookSteps,
+                      maxSteps: _maxCookSteps,
+                      isServed: _stage == _CookingStage.served,
+                    ),
+                  ),
+                ),
+                if (_stage == _CookingStage.served)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFC226),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFF8D5524),
+                          width: 2,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 18,
+                            color: Color(0xFF5A3700),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _tasted ? 'Nyamm! Habis!' : 'Siap Disajikan!',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: Color(0xFF5A3700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Cooking Progress Bar
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 14,
+            backgroundColor: palette.controlBorder.withValues(alpha: 0.35),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              _stage == _CookingStage.served
+                  ? const Color(0xFF24B47E)
+                  : _dish.accentColor,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Main Action Controls
+        if (_stage == _CookingStage.served)
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              StoryActionButton(
+                label: _tasted ? 'Enak Sekali!' : 'Cicipi Bersama Tarsius!',
+                icon: Icons.emoji_emotions_rounded,
+                variant: StoryButtonVariant.accent,
+                onPressed: _tasteDish,
+              ),
+              StoryActionButton(
+                label: 'Masak Lagi',
+                icon: Icons.refresh_rounded,
+                variant: StoryButtonVariant.jungle,
+                onPressed: _resetCurrentDish,
+              ),
+            ],
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              StoryActionButton(
+                label: _cookSteps == 0
+                    ? _dish.actionLabel
+                    : '${_dish.actionLabel} ($_cookSteps/$_maxCookSteps)',
+                icon: Icons.local_fire_department_rounded,
+                variant: StoryButtonVariant.jungle,
+                onPressed: _cookStepTap,
+              ),
+              StoryActionButton(
+                label: 'Ulang',
+                icon: Icons.refresh_rounded,
+                variant: StoryButtonVariant.secondary,
+                onPressed:
+                    _addedIngredients.isEmpty ? null : _resetCurrentDish,
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildIngredientShelf(AppPalette palette) {
+    final counts = <String, int>{};
+    for (final id in _addedIngredients) {
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Pilih Bahan Bebas (${_addedIngredients.length} dimasukkan)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _dish.ingredients.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 2.15,
+          ),
+          itemBuilder: (context, index) {
+            final ing = _dish.ingredients[index];
+            final count = counts[ing.id] ?? 0;
+            final disabled = _stage == _CookingStage.served;
+
+            return Semantics(
+              button: true,
+              label: 'Tambah ${ing.name}',
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: disabled ? null : () => _addIngredient(ing),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: count > 0
+                          ? ing.color.withValues(alpha: 0.18)
+                          : palette.warmSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: count > 0 ? ing.color : palette.controlBorder,
+                        width: count > 0 ? 2.6 : 1.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: ing.color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF3A2718),
+                              width: 1.6,
+                            ),
+                          ),
+                          child: Icon(
+                            ing.icon,
+                            size: 20,
+                            color: ing.color.computeLuminance() > 0.55
+                                ? const Color(0xFF3A2718)
+                                : Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ing.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              if (count > 0)
+                                Text(
+                                  'x$count',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12,
+                                    color: palette.junglePrimary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _CookingStationPainter extends CustomPainter {
+  const _CookingStationPainter({
+    required this.dish,
+    required this.addedIds,
+    required this.cookStep,
+    required this.maxSteps,
+    required this.isServed,
+  });
+
+  final _DishSpec dish;
+  final List<String> addedIds;
+  final int cookStep;
+  final int maxSteps;
+  final bool isServed;
+
+  Paint _stroke(double w) => Paint()
+    ..color = const Color(0xFF3A2718)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Cozy kitchen tile backdrop & wooden countertop
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h * 0.68),
+      Paint()..color = const Color(0xFFFFF8E8),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, h * 0.68, w, h * 0.32),
+      Paint()..color = const Color(0xFFE7C294),
+    );
+    canvas.drawLine(Offset(0, h * 0.68), Offset(w, h * 0.68), _stroke(2.4));
+
+    switch (dish.kind) {
+      case _DishKind.nasiGoreng:
+        _paintNasiGoreng(canvas, w, h);
+      case _DishKind.pizza:
+        _paintPizza(canvas, w, h);
+      case _DishKind.jusBuah:
+        _paintJusBuah(canvas, w, h);
+      case _DishKind.mieBasoSohun:
+        _paintMieBasoSohun(canvas, w, h);
+    }
+
+    // Warm steam wisps while cooking or freshly served (except cold juice)
+    if (dish.kind != _DishKind.jusBuah && (cookStep > 0 || isServed)) {
+      _drawSteam(canvas, w, h);
+    }
+  }
+
+  void _paintNasiGoreng(Canvas canvas, double w, double h) {
+    final s = _stroke(3.0);
+    final center = Offset(w * 0.50, h * 0.56);
+
+    // Wok handle
+    canvas.drawLine(
+      Offset(w * 0.78, h * 0.54),
+      Offset(w * 0.93, h * 0.44),
+      _stroke(10)..color = const Color(0xFF3A2718),
+    );
+
+    // Wok / serving plate body
+    final panRect = Rect.fromCenter(
+      center: center,
+      width: w * 0.62,
+      height: h * 0.48,
+    );
+    canvas.drawOval(
+      panRect,
+      Paint()
+        ..color = isServed ? const Color(0xFFFFFFFF) : const Color(0xFF475569),
+    );
+    canvas.drawOval(panRect, s);
+
+    final innerRect = Rect.fromCenter(
+      center: center,
+      width: w * 0.52,
+      height: h * 0.38,
+    );
+    canvas.drawOval(
+      innerRect,
+      Paint()
+        ..color = isServed ? const Color(0xFFFFF5E1) : const Color(0xFF334155),
+    );
+
+    // Rice mound when nasi or cooked
+    final hasNasi = addedIds.contains('nasi');
+    final hasKecap = addedIds.contains('kecap');
+    if (hasNasi || addedIds.isNotEmpty) {
+      final riceColor = isServed || cookStep >= 2
+          ? (hasKecap ? const Color(0xFFD98A3C) : const Color(0xFFF5B942))
+          : (hasKecap ? const Color(0xFFE6B57A) : const Color(0xFFFFF6DC));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: w * 0.42,
+          height: h * 0.28,
+        ),
+        Paint()..color = riceColor,
+      );
+    }
+
+    // Scattered ingredient pieces inside the wok
+    final shift = cookStep * 0.6;
+    for (var i = 0; i < addedIds.length; i++) {
+      final id = addedIds[i];
+      final angle = i * 1.45 + shift;
+      final radiusX = w * (0.06 + (i % 3) * 0.055);
+      final radiusY = h * (0.04 + (i % 3) * 0.038);
+      final pos = Offset(
+        center.dx + math.cos(angle) * radiusX,
+        center.dy + math.sin(angle) * radiusY,
+      );
+
+      if (id == 'telur') {
+        canvas.drawCircle(pos, 15, Paint()..color = Colors.white);
+        canvas.drawCircle(pos, 15, _stroke(1.8));
+        canvas.drawCircle(pos, 7, Paint()..color = const Color(0xFFFFC226));
+      } else if (id == 'wortel') {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: pos, width: 14, height: 14),
+            const Radius.circular(4),
+          ),
+          Paint()..color = const Color(0xFFFF7A2F),
+        );
+      } else if (id == 'sosis') {
+        canvas.drawCircle(pos, 10, Paint()..color = const Color(0xFFE55353));
+        canvas.drawCircle(pos, 10, _stroke(1.6));
+      } else if (id == 'daun_bawang') {
+        canvas.drawCircle(pos, 7, Paint()..color = const Color(0xFF24B47E));
+      } else if (id == 'kecap') {
+        canvas.drawCircle(pos, 6, Paint()..color = const Color(0xFF5C3317));
+      }
+    }
+  }
+
+  void _paintPizza(Canvas canvas, double w, double h) {
+    final s = _stroke(3.0);
+    final center = Offset(w * 0.50, h * 0.54);
+    final r = math.min(w, h) * 0.34;
+
+    // Warm oven glow if cooking
+    if (cookStep > 0 && !isServed) {
+      canvas.drawCircle(
+        center,
+        r * 1.15,
+        Paint()..color = const Color(0xFFFF9F1C).withValues(alpha: 0.25),
+      );
+    }
+
+    // Wooden pizza board
+    canvas.drawCircle(center, r * 1.08, Paint()..color = const Color(0xFFD69F68));
+    canvas.drawCircle(center, r * 1.08, s);
+
+    // Pizza crust (turns golden-brown when baked!)
+    final crustColor = isServed || cookStep >= 3
+        ? const Color(0xFFE5A44D)
+        : const Color(0xFFF6D7A7);
+    canvas.drawCircle(center, r, Paint()..color = crustColor);
+    canvas.drawCircle(center, r, s);
+
+    // Sauce base
+    if (addedIds.contains('saus')) {
+      canvas.drawCircle(center, r * 0.84, Paint()..color = const Color(0xFFE53935));
+    }
+    // Melted cheese layer
+    if (addedIds.contains('keju')) {
+      canvas.drawCircle(
+        center,
+        r * 0.80,
+        Paint()
+          ..color = isServed
+              ? const Color(0xFFFFC93C)
+              : const Color(0xFFFFE57F),
+      );
+    }
+
+    // Toppings
+    for (var i = 0; i < addedIds.length; i++) {
+      final id = addedIds[i];
+      if (id == 'saus' || id == 'keju') continue;
+      final angle = i * 1.35 + cookStep * 0.15;
+      final dist = r * (0.22 + (i % 3) * 0.20);
+      final pos = Offset(
+        center.dx + math.cos(angle) * dist,
+        center.dy + math.sin(angle) * dist,
+      );
+      if (id == 'tomat') {
+        canvas.drawCircle(pos, 12, Paint()..color = const Color(0xFFFF4D4F));
+        canvas.drawCircle(pos, 12, _stroke(1.6));
+      } else if (id == 'sosis_pizza') {
+        canvas.drawCircle(pos, 11, Paint()..color = const Color(0xFFC93B3B));
+        canvas.drawCircle(pos, 11, _stroke(1.6));
+      } else if (id == 'jamur') {
+        canvas.drawArc(
+          Rect.fromCenter(center: pos, width: 20, height: 18),
+          math.pi,
+          math.pi,
+          true,
+          Paint()..color = const Color(0xFFD6B99D),
+        );
+        canvas.drawRect(
+          Rect.fromCenter(center: pos + const Offset(0, 4), width: 8, height: 8),
+          Paint()..color = const Color(0xFFE8D5C2),
+        );
+      } else if (id == 'selada') {
+        canvas.drawCircle(pos, 9, Paint()..color = const Color(0xFF24B47E));
+      }
+    }
+
+    // Pizza slice lines once baked!
+    if (isServed) {
+      final slicePaint = _stroke(2.0);
+      for (var i = 0; i < 4; i++) {
+        final a = i * math.pi / 4;
+        canvas.drawLine(
+          Offset(center.dx - math.cos(a) * r, center.dy - math.sin(a) * r),
+          Offset(center.dx + math.cos(a) * r, center.dy + math.sin(a) * r),
+          slicePaint,
+        );
+      }
+    }
+  }
+
+  void _paintJusBuah(Canvas canvas, double w, double h) {
+    final s = _stroke(3.0);
+
+    // Compute blended juice color from chosen fruits
+    Color blendColor = const Color(0xFFFFB703);
+    if (addedIds.isNotEmpty) {
+      var rSum = 0.0;
+      var gSum = 0.0;
+      var bSum = 0.0;
+      for (final id in addedIds) {
+        final spec = dish.ingredients.firstWhere(
+          (e) => e.id == id,
+          orElse: () => dish.ingredients.first,
+        );
+        rSum += spec.color.r;
+        gSum += spec.color.g;
+        bSum += spec.color.b;
+      }
+      blendColor = Color.from(
+        alpha: 1.0,
+        red: rSum / addedIds.length,
+        green: gSum / addedIds.length,
+        blue: bSum / addedIds.length,
+      );
+    }
+
+    if (isServed) {
+      // Festive tropical juice glass with straw!
+      canvas.drawLine(
+        Offset(w * 0.56, h * 0.24),
+        Offset(w * 0.66, h * 0.12),
+        _stroke(6)..color = const Color(0xFFFF5A5F),
+      );
+      canvas.drawLine(
+        Offset(w * 0.52, h * 0.58),
+        Offset(w * 0.56, h * 0.24),
+        _stroke(6)..color = const Color(0xFFFF5A5F),
+      );
+
+      final glass = Path()
+        ..moveTo(w * 0.34, h * 0.28)
+        ..lineTo(w * 0.66, h * 0.28)
+        ..lineTo(w * 0.60, h * 0.80)
+        ..lineTo(w * 0.40, h * 0.80)
+        ..close();
+      canvas.drawPath(glass, Paint()..color = Colors.white.withValues(alpha: 0.7));
+
+      final liquid = Path()
+        ..moveTo(w * 0.36, h * 0.38)
+        ..lineTo(w * 0.64, h * 0.38)
+        ..lineTo(w * 0.60, h * 0.79)
+        ..lineTo(w * 0.40, h * 0.79)
+        ..close();
+      canvas.drawPath(liquid, Paint()..color = blendColor);
+      canvas.drawPath(glass, s);
+
+      // Cute orange slice on rim
+      canvas.drawCircle(
+        Offset(w * 0.35, h * 0.28),
+        16,
+        Paint()..color = const Color(0xFFFFB703),
+      );
+      canvas.drawCircle(Offset(w * 0.35, h * 0.28), 16, _stroke(2.2));
+      return;
+    }
+
+    // Blender base
+    final base = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.34, h * 0.66, w * 0.32, h * 0.20),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(base, Paint()..color = const Color(0xFF24B47E));
+    canvas.drawRRect(base, s);
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.76),
+      10,
+      Paint()..color = const Color(0xFFFFC226),
+    );
+    canvas.drawCircle(Offset(w * 0.50, h * 0.76), 10, _stroke(2.0));
+
+    // Blender pitcher
+    final pitcher = Path()
+      ..moveTo(w * 0.33, h * 0.20)
+      ..lineTo(w * 0.67, h * 0.20)
+      ..lineTo(w * 0.62, h * 0.66)
+      ..lineTo(w * 0.38, h * 0.66)
+      ..close();
+    canvas.drawPath(pitcher, Paint()..color = Colors.white.withValues(alpha: 0.85));
+
+    // Blended juice rises with cookStep
+    if (cookStep > 0 && addedIds.isNotEmpty) {
+      final fillRatio = 0.35 + (cookStep / maxSteps) * 0.45;
+      final topY = h * 0.66 - (h * 0.44 * fillRatio);
+      final juice = Path()
+        ..moveTo(w * 0.36, topY)
+        ..lineTo(w * 0.64, topY)
+        ..lineTo(w * 0.62, h * 0.66)
+        ..lineTo(w * 0.38, h * 0.66)
+        ..close();
+      canvas.drawPath(juice, Paint()..color = blendColor);
+    }
+
+    // Fruit chunks inside pitcher before fully blended
+    if (cookStep < maxSteps) {
+      for (var i = 0; i < addedIds.length; i++) {
+        final spec = dish.ingredients.firstWhere(
+          (e) => e.id == addedIds[i],
+          orElse: () => dish.ingredients.first,
+        );
+        final col = i % 3;
+        final row = i ~/ 3;
+        final pos = Offset(
+          w * (0.43 + col * 0.07) + (cookStep.isOdd ? 4 : -4),
+          h * (0.58 - (row % 3) * 0.09),
+        );
+        canvas.drawCircle(pos, 12, Paint()..color = spec.color);
+        canvas.drawCircle(pos, 12, _stroke(1.8));
+      }
+    }
+
+    canvas.drawPath(pitcher, s);
+    // Blender lid
+    final lid = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.31, h * 0.14, w * 0.38, h * 0.07),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(lid, Paint()..color = const Color(0xFF24B47E));
+    canvas.drawRRect(lid, s);
+  }
+
+  void _paintMieBasoSohun(Canvas canvas, double w, double h) {
+    final s = _stroke(3.0);
+    final bowlTopCenter = Offset(w * 0.50, h * 0.50);
+
+    // Classic Nusantara Bakso Bowl (white with cheerful red & green rim!)
+    final bowlBody = Path()
+      ..moveTo(w * 0.20, h * 0.50)
+      ..quadraticBezierTo(w * 0.24, h * 0.84, w * 0.50, h * 0.84)
+      ..quadraticBezierTo(w * 0.76, h * 0.84, w * 0.80, h * 0.50)
+      ..close();
+    canvas.drawPath(bowlBody, Paint()..color = Colors.white);
+    canvas.drawPath(bowlBody, s);
+
+    // Bowl rim oval
+    final rimRect = Rect.fromCenter(
+      center: bowlTopCenter,
+      width: w * 0.60,
+      height: h * 0.26,
+    );
+    canvas.drawOval(rimRect, Paint()..color = const Color(0xFFFFF8EC));
+    canvas.drawOval(rimRect, s);
+
+    // Warm golden broth when kuah is added or cooked
+    if (addedIds.contains('kuah') || cookStep > 0) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: bowlTopCenter,
+          width: w * 0.54,
+          height: h * 0.21,
+        ),
+        Paint()
+          ..color = addedIds.contains('kecap_mie')
+              ? const Color(0xFFD9A05B)
+              : const Color(0xFFF8DB8E),
+      );
+    }
+
+    // Yellow curly noodles (Mie Kuning)
+    if (addedIds.contains('mie')) {
+      final miePaint = Paint()
+        ..color = const Color(0xFFFFC226)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.5
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 4; i++) {
+        final y = h * (0.45 + i * 0.032);
+        final path = Path()
+          ..moveTo(w * 0.30, y)
+          ..quadraticBezierTo(w * 0.38, y - 9, w * 0.45, y)
+          ..quadraticBezierTo(w * 0.52, y + 9, w * 0.60, y);
+        canvas.drawPath(path, miePaint);
+      }
+    }
+
+    // Silky white glass noodles (Sohun)
+    if (addedIds.contains('sohun')) {
+      final sohunPaint = Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 4; i++) {
+        final y = h * (0.46 + i * 0.03);
+        final path = Path()
+          ..moveTo(w * 0.42, y)
+          ..quadraticBezierTo(w * 0.50, y + 8, w * 0.58, y)
+          ..quadraticBezierTo(w * 0.64, y - 8, w * 0.70, y);
+        canvas.drawPath(path, sohunPaint);
+      }
+    }
+
+    // Sawi Hijau & Bakso meatballs
+    var baksoCount = 0;
+    for (var i = 0; i < addedIds.length; i++) {
+      final id = addedIds[i];
+      if (id == 'sawi') {
+        final pos = Offset(
+          w * (0.34 + (i % 3) * 0.14),
+          h * (0.47 + (i % 2) * 0.05),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: pos, width: 24, height: 14),
+          Paint()..color = const Color(0xFF24B47E),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: pos, width: 24, height: 14),
+          _stroke(1.6),
+        );
+      } else if (id == 'bakso') {
+        final pos = Offset(
+          w * (0.38 + (baksoCount % 3) * 0.12),
+          h * (0.49 + ((baksoCount ~/ 3) % 2) * 0.06),
+        );
+        baksoCount++;
+        canvas.drawCircle(pos, 15, Paint()..color = const Color(0xFF9C7A65));
+        canvas.drawCircle(pos, 15, _stroke(2.0));
+        // Classic cross-cut on bakso!
+        canvas.drawLine(
+          pos + const Offset(-5, -5),
+          pos + const Offset(5, 5),
+          _stroke(1.5),
+        );
+        canvas.drawLine(
+          pos + const Offset(5, -5),
+          pos + const Offset(-5, 5),
+          _stroke(1.5),
+        );
+      }
+    }
+
+    // Red decorative stripe on bowl exterior
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(w * 0.50, h * 0.65),
+        width: w * 0.42,
+        height: h * 0.18,
+      ),
+      0.2,
+      math.pi - 0.4,
+      false,
+      _stroke(4.0)..color = const Color(0xFFFF5A5F),
+    );
+  }
+
+  void _drawSteam(Canvas canvas, double w, double h) {
+    final steamPaint = Paint()
+      ..color = const Color(0xFF94A3B8).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round;
+
+    for (var i = 0; i < 3; i++) {
+      final x = w * (0.38 + i * 0.12);
+      final p = Path()
+        ..moveTo(x, h * 0.30)
+        ..quadraticBezierTo(x - 10, h * 0.22, x, h * 0.16)
+        ..quadraticBezierTo(x + 10, h * 0.10, x, h * 0.05);
+      canvas.drawPath(p, steamPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CookingStationPainter oldDelegate) =>
+      oldDelegate.dish.kind != dish.kind ||
+      oldDelegate.addedIds.length != addedIds.length ||
+      oldDelegate.cookStep != cookStep ||
+      oldDelegate.isServed != isServed;
+}

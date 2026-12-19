@@ -9,6 +9,7 @@ import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import 'alphabet_tracing_screen.dart';
 import 'coloring_studio_screen.dart';
+import 'cooking_kitchen_screen.dart';
 import 'hijaiyah_playground_screen.dart';
 import 'lesson_play_screen.dart';
 import 'matching_playground_screen.dart';
@@ -120,6 +121,16 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MemoryMatchScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openCookingKitchen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CookingKitchenScreen(
           controller: widget.controller,
         ),
       ),
@@ -548,6 +559,15 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         accentColor: palette.oceanBlue,
         shadowColor: palette.oceanShadow,
         onTap: _openMemoryMatch,
+      ),
+      _MapLandmarkCard(
+        buildingKind: MapBuildingKind.cookingKitchen,
+        title: 'Dapur Cilik',
+        subtitle: 'Masak nasi goreng, pizza, jus & mie baso',
+        badgeLabel: 'Buka Dapur Cilik',
+        accentColor: palette.terracottaSecondary,
+        shadowColor: palette.coralShadow,
+        onTap: _openCookingKitchen,
       ),
     ];
 

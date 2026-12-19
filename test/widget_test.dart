@@ -645,4 +645,71 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Dapur Cilik: free cooking Nasi Goreng, Pizza, Jus Buah, and Mie Baso Sohun',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Nadia', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Dapur Cilik'));
+      await tester.tap(find.text('Buka Dapur Cilik'));
+      await pumpFrame(tester);
+
+      expect(find.text('Dapur Cilik'), findsWidgets);
+      expect(find.text('Nasi Goreng Ceria'), findsOneWidget);
+
+      // Add Nasi & Telur, then stir 4 times until served
+      await tester.ensureVisible(find.text('Nasi'));
+      await tester.tap(find.text('Nasi'));
+      await pumpFrame(tester);
+      await tester.tap(find.text('Telur'));
+      await pumpFrame(tester);
+
+      for (var i = 0; i < 4; i++) {
+        final cookBtn = find.textContaining('Aduk-Aduk!');
+        await tester.ensureVisible(cookBtn);
+        await tester.tap(cookBtn);
+        await pumpFrame(tester);
+      }
+      expect(find.text('Siap Disajikan!'), findsOneWidget);
+      expect(find.text('1 Hidangan'), findsOneWidget);
+
+      // Switch to Pizza, Jus Buah, and Mie Baso Sohun
+      await tester.ensureVisible(find.text('Pizza'));
+      await tester.tap(find.text('Pizza'));
+      await pumpFrame(tester);
+      expect(find.text('Pizza / Roti Isi'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Jus Buah'));
+      await tester.tap(find.text('Jus Buah'));
+      await pumpFrame(tester);
+      expect(find.text('Jus Buah Segar'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Mie Baso'));
+      await tester.tap(find.text('Mie Baso'));
+      await pumpFrame(tester);
+      expect(find.text('Mie Baso Sohun'), findsOneWidget);
+      expect(find.text('Sohun'), findsOneWidget);
+      expect(find.text('Bakso'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

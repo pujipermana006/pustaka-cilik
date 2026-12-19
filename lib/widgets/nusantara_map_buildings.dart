@@ -10,6 +10,7 @@ enum MapBuildingKind {
   numberGarden,
   coloringStudio,
   memoryHouse,
+  cookingKitchen,
 }
 
 class MapBuildingArt extends StatelessWidget {
@@ -58,6 +59,7 @@ class _MapBuildingPainter extends CustomPainter {
       MapBuildingKind.stemWorkshop => const Color(0xFFFED7AA),
       MapBuildingKind.coloringStudio => const Color(0xFFFBCFE8),
       MapBuildingKind.memoryHouse => const Color(0xFFBAE6FD),
+      MapBuildingKind.cookingKitchen => const Color(0xFFFED7AA),
       _ => const Color(0xFF6EE7B7),
     };
     canvas.drawOval(
@@ -96,6 +98,8 @@ class _MapBuildingPainter extends CustomPainter {
         _drawColoringStudio(canvas, w, h);
       case MapBuildingKind.memoryHouse:
         _drawMemoryHouse(canvas, w, h);
+      case MapBuildingKind.cookingKitchen:
+        _drawCookingKitchen(canvas, w, h);
     }
   }
 
@@ -561,6 +565,64 @@ class _MapBuildingPainter extends CustomPainter {
     canvas.drawRRect(w1, s);
     canvas.drawRRect(w2, Paint()..color = const Color(0xFF7DD3FC));
     canvas.drawRRect(w2, s);
+  }
+
+  void _drawCookingKitchen(Canvas canvas, double w, double h) {
+    final s = _stroke(2.6);
+    // Warm cozy kitchen walls
+    final walls = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.18, h * 0.44, w * 0.64, h * 0.40),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(walls, Paint()..color = const Color(0xFFFFF5E1));
+    canvas.drawRRect(walls, s);
+
+    // Coral striped awning roof
+    final awning = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.14, h * 0.30, w * 0.72, h * 0.16),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(awning, Paint()..color = const Color(0xFFFF7A59));
+    canvas.drawRRect(awning, s);
+
+    // Cute white chef hat on top of the kitchen roof!
+    canvas.drawCircle(
+      Offset(w * 0.40, h * 0.18),
+      w * 0.10,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.14),
+      w * 0.12,
+      Paint()..color = Colors.white,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.60, h * 0.18),
+      w * 0.10,
+      Paint()..color = Colors.white,
+    );
+    final hatBand = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.36, h * 0.21, w * 0.28, h * 0.10),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(hatBand, Paint()..color = Colors.white);
+    canvas.drawRRect(hatBand, s);
+
+    // Kitchen counter window with a steaming pot inside
+    final counter = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.28, h * 0.52, w * 0.44, h * 0.26),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(counter, Paint()..color = const Color(0xFFFFE5A3));
+    canvas.drawRRect(counter, s);
+
+    // Cute little orange cooking pot
+    final pot = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.38, h * 0.62, w * 0.24, h * 0.14),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(pot, Paint()..color = const Color(0xFFFF5A5F));
+    canvas.drawRRect(pot, s);
   }
 
   @override
