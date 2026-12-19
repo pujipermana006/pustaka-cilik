@@ -61,6 +61,7 @@ flutter:
     - assets/audio/alphabet/
     - assets/audio/numbers/
     - assets/audio/buses/
+    - assets/audio/games/
     - assets/images/cooking/
 
   # To add assets to your application, add an assets section, like this:

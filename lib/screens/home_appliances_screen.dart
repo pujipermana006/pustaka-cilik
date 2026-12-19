@@ -220,6 +220,15 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       ? (_isOnMap[_currentAppliance.id] ?? false)
       : _quizSolved;
 
+  String _prefixFor(_ApplianceId id) => switch (id) {
+        _ApplianceId.lamp => 'home_lamp',
+        _ApplianceId.tv => 'home_tv',
+        _ApplianceId.fan => 'home_fan',
+        _ApplianceId.ac => 'home_ac',
+        _ApplianceId.faucet => 'home_faucet',
+        _ApplianceId.flashlight => 'home_flash',
+      };
+
   void _selectMode(_HomeMode mode) {
     if (mode == _mode) return;
     setState(() {
@@ -234,16 +243,23 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
             'Bagaimana cara menyalakan ${_currentAppliance.name}? Pilih alat yang tepat!';
       }
     });
-    widget.controller.speech.speak(_feedback);
+    widget.controller.speech.playGameAudio(
+      '${_prefixFor(_currentAppliance.id)}_how',
+      _feedback,
+    );
   }
 
   void _selectExploreAppliance(int index) {
+    final app = _kAppliances[index];
     setState(() {
       _selectedIndex = index;
       _mood = TarsiusMood.speaking;
-      _feedback = _kAppliances[index].howToTurnOn;
+      _feedback = app.howToTurnOn;
     });
-    widget.controller.speech.speak(_kAppliances[index].howToTurnOn);
+    widget.controller.speech.playGameAudio(
+      '${_prefixFor(app.id)}_how',
+      app.howToTurnOn,
+    );
   }
 
   void _toggleExplorePower() {
@@ -254,11 +270,10 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       _mood = nextOn ? TarsiusMood.happy : TarsiusMood.calm;
       _feedback = nextOn ? app.onFeedback : app.offFeedback;
     });
-    if (nextOn) {
-      widget.controller.speech.playClip('sfx_correct', app.onFeedback);
-    } else {
-      widget.controller.speech.speak(app.offFeedback);
-    }
+    widget.controller.speech.playGameAudio(
+      '${_prefixFor(app.id)}_${nextOn ? 'on' : 'off'}',
+      nextOn ? app.onFeedback : app.offFeedback,
+    );
   }
 
   void _answerQuiz(String toolId) {
@@ -273,8 +288,8 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
         final toolName = _kTools[toolId]!.label;
         _feedback = 'Benar sekali! ${app.name} dinyalakan dengan $toolName!';
       });
-      widget.controller.speech.playClip(
-        'sfx_correct',
+      widget.controller.speech.playGameAudio(
+        '${_prefixFor(app.id)}_on',
         'Benar! ${app.name} menyala!',
       );
     } else {
@@ -285,7 +300,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
         _feedback =
             'Bukan $pickedName ya. Coba ingat, untuk menyalakan ${app.name} pakai apa?';
       });
-      widget.controller.speech.speak(_feedback);
+      widget.controller.speech.playGameAudio('home_quiz_wrong', _feedback);
     }
   }
 
@@ -299,7 +314,10 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       _feedback =
           'Bagaimana cara menyalakan ${_kAppliances[nextIdx].name}? Pilih alat yang tepat!';
     });
-    widget.controller.speech.speak(_feedback);
+    widget.controller.speech.playGameAudio(
+      '${_prefixFor(_kAppliances[nextIdx].id)}_how',
+      _feedback,
+    );
   }
 
   @override

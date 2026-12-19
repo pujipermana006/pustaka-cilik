@@ -74,7 +74,8 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
       _mood = TarsiusMood.calm;
       _feedback = 'Krayon ${crayon.name.toLowerCase()} siap! Ketuk gambarnya.';
     });
-    widget.controller.speech.speak(crayon.name);
+    final slug = crayon.name.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '_');
+    widget.controller.speech.playGameAudio('crayon_$slug', crayon.name);
   }
 
   void _onRegionTap(ColoringRegion region) {

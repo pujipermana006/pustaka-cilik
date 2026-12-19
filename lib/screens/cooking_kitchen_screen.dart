@@ -324,6 +324,16 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
     super.dispose();
   }
 
+  String get _dishAudioKey => switch (_dish.kind) {
+        _DishKind.nasiGoreng => 'cook_nasi_goreng',
+        _DishKind.pizza => 'cook_pizza',
+        _DishKind.jusBuah => 'cook_jus_buah',
+        _DishKind.mieBasoSohun => 'cook_mie_baso',
+      };
+
+  String _ingredientAudioKey(String id) =>
+      id == 'sosis_pizza' ? 'ing_sosis' : 'ing_$id';
+
   void _selectDish(int index) {
     if (index == _dishIndex && _stage == _CookingStage.picking) return;
     _dropController.reset();
@@ -339,7 +349,10 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
       _feedback =
           'Ayo buat ${_dish.title}! Pilih bahan apa saja yang kamu suka.';
     });
-    widget.controller.speech.speak('Ayo masak ${_dish.title}!');
+    widget.controller.speech.playGameAudio(
+      _dishAudioKey,
+      'Ayo masak ${_dish.title}!',
+    );
   }
 
   void _addIngredient(_IngredientSpec ing) {
@@ -354,7 +367,10 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
           '${ing.name} masuk! Boleh tambah bahan lagi atau langsung ${_dish.actionLabel.toLowerCase()}';
     });
     _dropController.forward(from: 0);
-    widget.controller.speech.speak(ing.name);
+    widget.controller.speech.playGameAudio(
+      _ingredientAudioKey(ing.id),
+      ing.name,
+    );
   }
 
   void _cookStepTap() {
@@ -363,7 +379,10 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
         _mood = TarsiusMood.calm;
         _feedback = 'Masukkan minimal 1 bahan dulu sebelum dimasak ya!';
       });
-      widget.controller.speech.speak('Pilih bahannya dulu ya!');
+      widget.controller.speech.playGameAudio(
+        'cook_pilih_dulu',
+        'Pilih bahannya dulu ya!',
+      );
       return;
     }
 
@@ -377,8 +396,8 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
             'Asyik! Terus ketuk untuk ${_dish.cookingVerb} ($nextSteps/$_maxCookSteps)...';
       });
       _cookController.forward(from: 0);
-      widget.controller.speech.playClip(
-        'sfx_correct',
+      widget.controller.speech.playGameAudio(
+        'cook_aduk',
         'Aduk terus!',
       );
     } else {
@@ -393,8 +412,8 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
       });
       _cookController.forward(from: 0);
       _serveController.forward(from: 0);
-      widget.controller.speech.playClip(
-        'sfx_lesson_done',
+      widget.controller.speech.playGameAudio(
+        'cook_nyamm',
         'Hore! ${_dish.title} buatanmu sudah matang! Nyamm, enak sekali!',
       );
     }
@@ -407,8 +426,8 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
       _feedback = 'Nyamm! Kata Tarsius, ${_dish.title} buatanmu enak sekali!';
     });
     _serveController.forward(from: 0);
-    widget.controller.speech.playClip(
-      'sfx_correct',
+    widget.controller.speech.playGameAudio(
+      'cook_nyamm',
       'Nyamm! Enak sekali! Terima kasih koki cilik!',
     );
   }

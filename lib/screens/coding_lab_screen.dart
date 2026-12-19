@@ -382,6 +382,13 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
     }
   }
 
+  String _arrowAudioKey(_ArrowDir dir) => switch (dir) {
+        _ArrowDir.up => 'code_atas',
+        _ArrowDir.right => 'code_kanan',
+        _ArrowDir.down => 'code_bawah',
+        _ArrowDir.left => 'code_kiri',
+      };
+
   void _addArrow(_ArrowDir dir) {
     if (_isRunning || _levelWon) return;
     if (_program.length >= 6) {
@@ -396,7 +403,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
       _mood = TarsiusMood.calm;
       _feedback = 'Blok ${dir.label} ditambahkan! Total ${_program.length} langkah.';
     });
-    widget.controller.speech.speak(dir.label);
+    widget.controller.speech.playGameAudio(_arrowAudioKey(dir), dir.label);
   }
 
   void _tapProgramBlock(int index) {
@@ -411,7 +418,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
         _feedback =
             'Langkah ${index + 1} diubah jadi ${nextDir.label}! Ayo tekan Jalankan!';
       });
-      widget.controller.speech.speak(nextDir.label);
+      widget.controller.speech.playGameAudio(
+        _arrowAudioKey(nextDir),
+        nextDir.label,
+      );
     } else {
       // In Sequence mode, tapping a block removes it
       setState(() {
@@ -429,7 +439,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
         _mood = TarsiusMood.calm;
         _feedback = 'Susun blok panah dulu sebelum menekan Jalankan ya!';
       });
-      widget.controller.speech.speak('Pilih panahnya dulu ya!');
+      widget.controller.speech.playGameAudio(
+        'code_pilih_panah',
+        'Pilih panahnya dulu ya!',
+      );
       return;
     }
 
@@ -483,7 +496,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
               ? 'Ups! Langkah ${step + 1} menabrak batu! Ayo perbaiki panahnya.'
               : 'Ups! Langkah ${step + 1} keluar jalur! Ayo coba ubah panahnya.';
         });
-        widget.controller.speech.speak('Ups, coba perbaiki arahnya ya!');
+        widget.controller.speech.playGameAudio(
+          'code_ups_perbaiki',
+          'Ups, coba perbaiki arahnya ya!',
+        );
         return;
       }
 
@@ -526,6 +542,13 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
   void _answerIfElse(String optionId) {
     if (_ifElseSolved) return;
     final puzzle = _kIfElsePuzzles[_ifElseIdx];
+    const ifElseKeys = [
+      'code_if_merah',
+      'code_if_hujan',
+      'code_if_hijau',
+      'code_if_gelap',
+      'code_if_kotor',
+    ];
     if (optionId == puzzle.correctId) {
       setState(() {
         _ifElseSolved = true;
@@ -534,7 +557,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
         _mood = TarsiusMood.happy;
         _feedback = puzzle.successMessage;
       });
-      widget.controller.speech.playClip('sfx_correct', puzzle.successMessage);
+      widget.controller.speech.playGameAudio(
+        ifElseKeys[_ifElseIdx % ifElseKeys.length],
+        puzzle.successMessage,
+      );
     } else {
       setState(() {
         _ifElseWrongId = optionId;
@@ -542,7 +568,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
         _feedback =
             'Belum tepat! Coba pikirkan: kalau ${puzzle.conditionLabel.toLowerCase()}, maka pilih yang mana?';
       });
-      widget.controller.speech.speak(_feedback);
+      widget.controller.speech.playGameAudio('code_if_coba_lagi', _feedback);
     }
   }
 

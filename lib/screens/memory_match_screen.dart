@@ -243,7 +243,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     });
 
     if (speakIntro) {
-      widget.controller.speech.speak(
+      widget.controller.speech.playGameAudio(
+        'mem_intro',
         'Ayo cari pasangan kartu yang sama!',
       );
     }
@@ -276,12 +277,11 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       tile.isFaceUp = true;
     });
 
-    // Speak the card name
-    if (tile.spec.busAudioKey != null) {
-      widget.controller.speech.speak(tile.spec.label);
-    } else {
-      widget.controller.speech.speak(tile.spec.label);
-    }
+    // Speak the card name using Gemini TTS MP3
+    widget.controller.speech.playGameAudio(
+      'mem_${tile.spec.id}',
+      tile.spec.label,
+    );
 
     if (_firstIndex == null) {
       setState(() {
