@@ -26,12 +26,14 @@ class _IngredientSpec {
     required this.name,
     required this.color,
     required this.icon,
+    this.imageAsset,
   });
 
   final String id;
   final String name;
   final Color color;
   final IconData icon;
+  final String? imageAsset;
 }
 
 class _DishSpec {
@@ -43,6 +45,7 @@ class _DishSpec {
     required this.cookingVerb,
     required this.accentColor,
     required this.icon,
+    required this.dishImageAsset,
     required this.ingredients,
   });
 
@@ -53,6 +56,7 @@ class _DishSpec {
   final String cookingVerb;
   final Color accentColor;
   final IconData icon;
+  final String dishImageAsset;
   final List<_IngredientSpec> ingredients;
 }
 
@@ -65,24 +69,28 @@ const List<_DishSpec> _kDishes = [
     cookingVerb: 'mengaduk nasi goreng di wajan',
     accentColor: Color(0xFFFF8A4C),
     icon: Icons.rice_bowl_rounded,
+    dishImageAsset: 'assets/images/cooking/dish_nasi_goreng.jpg',
     ingredients: [
       _IngredientSpec(
         id: 'nasi',
         name: 'Nasi',
         color: Color(0xFFFFF8E7),
         icon: Icons.rice_bowl_rounded,
+        imageAsset: 'assets/images/cooking/ing_nasi.jpg',
       ),
       _IngredientSpec(
         id: 'telur',
         name: 'Telur',
         color: Color(0xFFFFC226),
         icon: Icons.egg_rounded,
+        imageAsset: 'assets/images/cooking/ing_telur.jpg',
       ),
       _IngredientSpec(
         id: 'wortel',
         name: 'Wortel',
         color: Color(0xFFFF7A2F),
         icon: Icons.eco_rounded,
+        imageAsset: 'assets/images/cooking/ing_wortel.jpg',
       ),
       _IngredientSpec(
         id: 'kecap',
@@ -95,12 +103,14 @@ const List<_DishSpec> _kDishes = [
         name: 'Sosis',
         color: Color(0xFFE55353),
         icon: Icons.lunch_dining_rounded,
+        imageAsset: 'assets/images/cooking/ing_sosis.jpg',
       ),
       _IngredientSpec(
         id: 'daun_bawang',
         name: 'Daun Bawang',
         color: Color(0xFF24B47E),
         icon: Icons.grass_rounded,
+        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
       ),
     ],
   ),
@@ -112,6 +122,7 @@ const List<_DishSpec> _kDishes = [
     cookingVerb: 'memanggang pizza di oven',
     accentColor: Color(0xFFFF5A5F),
     icon: Icons.local_pizza_rounded,
+    dishImageAsset: 'assets/images/cooking/dish_pizza.jpg',
     ingredients: [
       _IngredientSpec(
         id: 'saus',
@@ -130,6 +141,7 @@ const List<_DishSpec> _kDishes = [
         name: 'Tomat',
         color: Color(0xFFFF4D4F),
         icon: Icons.circle_rounded,
+        imageAsset: 'assets/images/cooking/ing_tomat.jpg',
       ),
       _IngredientSpec(
         id: 'jamur',
@@ -142,12 +154,14 @@ const List<_DishSpec> _kDishes = [
         name: 'Sosis',
         color: Color(0xFFD94848),
         icon: Icons.lunch_dining_rounded,
+        imageAsset: 'assets/images/cooking/ing_sosis.jpg',
       ),
       _IngredientSpec(
         id: 'selada',
         name: 'Sayur Hijau',
         color: Color(0xFF24B47E),
         icon: Icons.eco_rounded,
+        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
       ),
     ],
   ),
@@ -159,6 +173,7 @@ const List<_DishSpec> _kDishes = [
     cookingVerb: 'memblender jus buah segar',
     accentColor: Color(0xFF24B47E),
     icon: Icons.local_drink_rounded,
+    dishImageAsset: 'assets/images/cooking/dish_jus_buah.jpg',
     ingredients: [
       _IngredientSpec(
         id: 'mangga',
@@ -206,30 +221,35 @@ const List<_DishSpec> _kDishes = [
     cookingVerb: 'memasak mie baso sohun hangat',
     accentColor: Color(0xFF2EA3F2),
     icon: Icons.ramen_dining_rounded,
+    dishImageAsset: 'assets/images/cooking/dish_mie_baso_sohun.jpg',
     ingredients: [
       _IngredientSpec(
         id: 'mie',
         name: 'Mie Kuning',
         color: Color(0xFFFFC93C),
         icon: Icons.ramen_dining_rounded,
+        imageAsset: 'assets/images/cooking/ing_mie.jpg',
       ),
       _IngredientSpec(
         id: 'sohun',
         name: 'Sohun',
         color: Color(0xFFF1F5F9),
         icon: Icons.waves_rounded,
+        imageAsset: 'assets/images/cooking/ing_sohun.jpg',
       ),
       _IngredientSpec(
         id: 'bakso',
         name: 'Bakso',
         color: Color(0xFF9C7A65),
         icon: Icons.sports_baseball_rounded,
+        imageAsset: 'assets/images/cooking/ing_bakso.jpg',
       ),
       _IngredientSpec(
         id: 'sawi',
         name: 'Sawi Hijau',
         color: Color(0xFF24B47E),
         icon: Icons.eco_rounded,
+        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
       ),
       _IngredientSpec(
         id: 'kuah',
@@ -591,19 +611,73 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                     ]),
                     builder: (context, _) {
                       final reduce = context.reduceMotion;
-                      return CustomPaint(
-                        key: const ValueKey('cooking-station-canvas'),
-                        isComplex: true,
-                        painter: _CookingStationPainter(
-                          dish: _dish,
-                          addedIds: _addedIngredients,
-                          cookStep: _cookSteps,
-                          maxSteps: _maxCookSteps,
-                          isServed: _stage == _CookingStage.served,
-                          dropT: reduce ? 1.0 : _dropController.value,
-                          cookT: reduce ? 0.0 : _cookController.value,
-                          serveT: reduce ? 0.0 : _serveController.value,
-                        ),
+                      final dropT = reduce ? 1.0 : _dropController.value;
+                      final cookT = reduce ? 0.0 : _cookController.value;
+                      final serveT = reduce ? 0.0 : _serveController.value;
+                      final isServed = _stage == _CookingStage.served;
+
+                      if (isServed) {
+                        final popScale = serveT > 0 && serveT < 1
+                            ? 1.0 + math.sin(serveT * math.pi) * 0.06
+                            : 1.0;
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Transform.scale(
+                              scale: popScale,
+                              child: Container(
+                                color: Colors.white,
+                                child: Image.asset(
+                                  _dish.dishImageAsset,
+                                  key: const ValueKey('served-dish-photo'),
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            if (serveT > 0 && serveT < 1)
+                              IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _ServeSparklePainter(t: serveT),
+                                ),
+                              ),
+                          ],
+                        );
+                      }
+
+                      return LayoutBuilder(
+                        builder: (context, box) {
+                          final w = box.maxWidth;
+                          final h = box.maxHeight;
+                          final cookWave = cookT > 0 && cookT < 1
+                              ? math.sin(cookT * math.pi)
+                              : 0.0;
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CustomPaint(
+                                key: const ValueKey('cooking-station-canvas'),
+                                isComplex: true,
+                                painter: _CookingStationPainter(
+                                  dish: _dish,
+                                  addedIds: _addedIngredients,
+                                  cookStep: _cookSteps,
+                                  maxSteps: _maxCookSteps,
+                                  isServed: false,
+                                  dropT: dropT,
+                                  cookT: cookT,
+                                  serveT: serveT,
+                                ),
+                              ),
+                              ..._buildPhotoIngredientSprites(
+                                w: w,
+                                h: h,
+                                dropT: dropT,
+                                cookT: cookT,
+                                cookWave: cookWave,
+                              ),
+                            ],
+                          );
+                        },
                       );
                     },
                   ),
@@ -772,23 +846,31 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                     child: Row(
                       children: [
                         Container(
-                          width: 38,
-                          height: 38,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
-                            color: ing.color,
+                            color: ing.imageAsset != null
+                                ? Colors.white
+                                : ing.color,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: const Color(0xFF3A2718),
                               width: 1.6,
                             ),
                           ),
-                          child: Icon(
-                            ing.icon,
-                            size: 20,
-                            color: ing.color.computeLuminance() > 0.55
-                                ? const Color(0xFF3A2718)
-                                : Colors.white,
-                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: ing.imageAsset != null
+                              ? Image.asset(
+                                  ing.imageAsset!,
+                                  fit: BoxFit.cover,
+                                )
+                              : Icon(
+                                  ing.icon,
+                                  size: 20,
+                                  color: ing.color.computeLuminance() > 0.55
+                                      ? const Color(0xFF3A2718)
+                                      : Colors.white,
+                                ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -828,6 +910,101 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
       ],
     );
   }
+
+  List<Widget> _buildPhotoIngredientSprites({
+    required double w,
+    required double h,
+    required double dropT,
+    required double cookT,
+    required double cookWave,
+  }) {
+    final sprites = <Widget>[];
+    final spriteSize = (w * 0.135).clamp(36.0, 62.0);
+    final centerX = w * 0.50;
+    final centerY = _dish.kind == _DishKind.mieBasoSohun ? h * 0.50 : h * 0.55;
+
+    for (var i = 0; i < _addedIngredients.length; i++) {
+      final id = _addedIngredients[i];
+      final spec = _dish.ingredients.firstWhere(
+        (e) => e.id == id,
+        orElse: () => _dish.ingredients.first,
+      );
+      if (spec.imageAsset == null) continue;
+
+      final isLatest = i == _addedIngredients.length - 1;
+      final dropY = (isLatest && dropT > 0 && dropT < 1)
+          ? -(1.0 - Curves.bounceOut.transform(dropT)) * h * 0.36
+          : 0.0;
+
+      final angle = i * 1.45 + _cookSteps * 0.65 + cookT * math.pi * 1.2;
+      final rx = w * (0.06 + (i % 3) * 0.055);
+      final ry = h * (0.03 + (i % 3) * 0.032);
+      final tossY = _dish.kind == _DishKind.nasiGoreng
+          ? -math.sin(cookT * math.pi) * (14.0 + (i % 3) * 6.0) * cookWave
+          : math.sin(cookT * math.pi * 4 + i) * 5.0 * cookWave;
+
+      final left = centerX + math.cos(angle) * rx - spriteSize / 2;
+      final top = centerY + math.sin(angle) * ry + tossY + dropY - spriteSize / 2;
+
+      sprites.add(
+        Positioned(
+          left: left,
+          top: top,
+          width: spriteSize,
+          height: spriteSize,
+          child: IgnorePointer(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: 2.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                spec.imageAsset!,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return sprites;
+  }
+}
+
+class _ServeSparklePainter extends CustomPainter {
+  const _ServeSparklePainter({required this.t});
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alpha = (1.0 - t).clamp(0.0, 1.0);
+    final paint = Paint()
+      ..color = const Color(0xFFFFC226).withValues(alpha: alpha);
+    final cx = size.width * 0.50;
+    final cy = size.height * 0.48;
+    for (var i = 0; i < 10; i++) {
+      final a = i * (math.pi / 5) + t * 0.8;
+      final dist = size.width * (0.16 + t * 0.30);
+      final p = Offset(cx + math.cos(a) * dist, cy + math.sin(a) * dist);
+      canvas.drawCircle(p, 6.0 + (1 - t) * 4.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ServeSparklePainter oldDelegate) =>
+      oldDelegate.t != t;
 }
 
 class _CookingStationPainter extends CustomPainter {
