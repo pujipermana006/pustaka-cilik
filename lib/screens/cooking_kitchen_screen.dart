@@ -259,8 +259,13 @@ class CookingKitchenScreen extends StatefulWidget {
   State<CookingKitchenScreen> createState() => _CookingKitchenScreenState();
 }
 
-class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
+class _CookingKitchenScreenState extends State<CookingKitchenScreen>
+    with TickerProviderStateMixin {
   static const int _maxCookSteps = 4;
+
+  late final AnimationController _dropController;
+  late final AnimationController _cookController;
+  late final AnimationController _serveController;
 
   int _dishIndex = 0;
   _CookingStage _stage = _CookingStage.picking;
@@ -274,8 +279,36 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
 
   _DishSpec get _dish => _kDishes[_dishIndex];
 
+  @override
+  void initState() {
+    super.initState();
+    _dropController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+    );
+    _cookController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 720),
+    );
+    _serveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void dispose() {
+    _dropController.dispose();
+    _cookController.dispose();
+    _serveController.dispose();
+    super.dispose();
+  }
+
   void _selectDish(int index) {
     if (index == _dishIndex && _stage == _CookingStage.picking) return;
+    _dropController.reset();
+    _cookController.reset();
+    _serveController.reset();
     setState(() {
       _dishIndex = index;
       _stage = _CookingStage.picking;
@@ -300,6 +333,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
       _feedback =
           '${ing.name} masuk! Boleh tambah bahan lagi atau langsung ${_dish.actionLabel.toLowerCase()}';
     });
+    _dropController.forward(from: 0);
     widget.controller.speech.speak(ing.name);
   }
 
@@ -322,6 +356,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
         _feedback =
             'Asyik! Terus ketuk untuk ${_dish.cookingVerb} ($nextSteps/$_maxCookSteps)...';
       });
+      _cookController.forward(from: 0);
       widget.controller.speech.playClip(
         'sfx_correct',
         'Aduk terus!',
@@ -336,6 +371,8 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
         _feedback =
             'Hore! ${_dish.title} buatanmu sudah matang dan siap disajikan!';
       });
+      _cookController.forward(from: 0);
+      _serveController.forward(from: 0);
       widget.controller.speech.playClip(
         'sfx_lesson_done',
         'Hore! ${_dish.title} buatanmu sudah matang! Nyamm, enak sekali!',
@@ -349,6 +386,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
       _mood = TarsiusMood.happy;
       _feedback = 'Nyamm! Kata Tarsius, ${_dish.title} buatanmu enak sekali!';
     });
+    _serveController.forward(from: 0);
     widget.controller.speech.playClip(
       'sfx_correct',
       'Nyamm! Enak sekali! Terima kasih koki cilik!',
@@ -356,6 +394,9 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
   }
 
   void _resetCurrentDish() {
+    _dropController.reset();
+    _cookController.reset();
+    _serveController.reset();
     setState(() {
       _stage = _CookingStage.picking;
       _addedIngredients.clear();
@@ -542,16 +583,29 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen> {
               fit: StackFit.expand,
               children: [
                 RepaintBoundary(
-                  child: CustomPaint(
-                    key: const ValueKey('cooking-station-canvas'),
-                    isComplex: true,
-                    painter: _CookingStationPainter(
-                      dish: _dish,
-                      addedIds: _addedIngredients,
-                      cookStep: _cookSteps,
-                      maxSteps: _maxCookSteps,
-                      isServed: _stage == _CookingStage.served,
-                    ),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _dropController,
+                      _cookController,
+                      _serveController,
+                    ]),
+                    builder: (context, _) {
+                      final reduce = context.reduceMotion;
+                      return CustomPaint(
+                        key: const ValueKey('cooking-station-canvas'),
+                        isComplex: true,
+                        painter: _CookingStationPainter(
+                          dish: _dish,
+                          addedIds: _addedIngredients,
+                          cookStep: _cookSteps,
+                          maxSteps: _maxCookSteps,
+                          isServed: _stage == _CookingStage.served,
+                          dropT: reduce ? 1.0 : _dropController.value,
+                          cookT: reduce ? 0.0 : _cookController.value,
+                          serveT: reduce ? 0.0 : _serveController.value,
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (_stage == _CookingStage.served)
@@ -783,6 +837,9 @@ class _CookingStationPainter extends CustomPainter {
     required this.cookStep,
     required this.maxSteps,
     required this.isServed,
+    required this.dropT,
+    required this.cookT,
+    required this.serveT,
   });
 
   final _DishSpec dish;
@@ -790,6 +847,11 @@ class _CookingStationPainter extends CustomPainter {
   final int cookStep;
   final int maxSteps;
   final bool isServed;
+  final double dropT;
+  final double cookT;
+  final double serveT;
+
+  double get _cookWave => cookT > 0 && cookT < 1 ? math.sin(cookT * math.pi) : 0.0;
 
   Paint _stroke(double w) => Paint()
     ..color = const Color(0xFF3A2718)
@@ -814,6 +876,18 @@ class _CookingStationPainter extends CustomPainter {
     );
     canvas.drawLine(Offset(0, h * 0.68), Offset(w, h * 0.68), _stroke(2.4));
 
+    // Gentle celebratory bounce when served or tasted
+    final popScale = serveT > 0 && serveT < 1
+        ? 1.0 + math.sin(serveT * math.pi) * 0.055
+        : 1.0;
+
+    canvas.save();
+    if (popScale != 1.0) {
+      canvas.translate(w * 0.5, h * 0.54);
+      canvas.scale(popScale);
+      canvas.translate(-w * 0.5, -h * 0.54);
+    }
+
     switch (dish.kind) {
       case _DishKind.nasiGoreng:
         _paintNasiGoreng(canvas, w, h);
@@ -824,21 +898,39 @@ class _CookingStationPainter extends CustomPainter {
       case _DishKind.mieBasoSohun:
         _paintMieBasoSohun(canvas, w, h);
     }
+    canvas.restore();
 
-    // Warm steam wisps while cooking or freshly served (except cold juice)
+    // Animated warm steam wisps while cooking or freshly served (except cold juice)
     if (dish.kind != _DishKind.jusBuah && (cookStep > 0 || isServed)) {
       _drawSteam(canvas, w, h);
     }
+
+    // Celebratory golden star burst when served or tasted!
+    if (serveT > 0 && serveT < 1) {
+      _drawCelebrationStars(canvas, w, h, serveT);
+    }
+  }
+
+  /// Vertical drop offset (starts above and bounces softly into place) for the latest ingredient.
+  double _dropOffsetFor(int index, double h) {
+    if (index != addedIds.length - 1 || dropT >= 1.0 || dropT <= 0.0) {
+      return 0.0;
+    }
+    final eased = Curves.bounceOut.transform(dropT);
+    return -(1.0 - eased) * h * 0.34;
   }
 
   void _paintNasiGoreng(Canvas canvas, double w, double h) {
     final s = _stroke(3.0);
-    final center = Offset(w * 0.50, h * 0.56);
+    // Wok gently shakes & hops while stirring!
+    final shakeX = math.sin(cookT * math.pi * 4) * 7.0 * _cookWave;
+    final shakeY = -_cookWave * 6.0;
+    final center = Offset(w * 0.50 + shakeX, h * 0.56 + shakeY);
 
     // Wok handle
     canvas.drawLine(
-      Offset(w * 0.78, h * 0.54),
-      Offset(w * 0.93, h * 0.44),
+      Offset(center.dx + w * 0.28, center.dy - h * 0.02),
+      Offset(center.dx + w * 0.43, center.dy - h * 0.12),
       _stroke(10)..color = const Color(0xFF3A2718),
     );
 
@@ -883,16 +975,18 @@ class _CookingStationPainter extends CustomPainter {
       );
     }
 
-    // Scattered ingredient pieces inside the wok
-    final shift = cookStep * 0.6;
+    // Scattered ingredient pieces tossing & swirling inside the wok!
+    final shift = cookStep * 0.7 + cookT * math.pi * 1.4;
     for (var i = 0; i < addedIds.length; i++) {
       final id = addedIds[i];
       final angle = i * 1.45 + shift;
       final radiusX = w * (0.06 + (i % 3) * 0.055);
       final radiusY = h * (0.04 + (i % 3) * 0.038);
+      final tossY = -math.sin(cookT * math.pi) * (12.0 + (i % 3) * 6.0) * _cookWave;
+      final dropY = _dropOffsetFor(i, h);
       final pos = Offset(
         center.dx + math.cos(angle) * radiusX,
-        center.dy + math.sin(angle) * radiusY,
+        center.dy + math.sin(angle) * radiusY + tossY + dropY,
       );
 
       if (id == 'telur') {
@@ -916,6 +1010,26 @@ class _CookingStationPainter extends CustomPainter {
         canvas.drawCircle(pos, 6, Paint()..color = const Color(0xFF5C3317));
       }
     }
+
+    // Animated wooden spatula sweeping across the wok while stirring!
+    if (!isServed && _cookWave > 0.02) {
+      final sweep = math.sin(cookT * math.pi * 2) * w * 0.14;
+      final tip = Offset(center.dx + sweep, center.dy - h * 0.02);
+      final handleTop = Offset(tip.dx + w * 0.14, tip.dy - h * 0.28);
+      canvas.drawLine(
+        tip,
+        handleTop,
+        _stroke(8)..color = const Color(0xFFC68B59),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: tip, width: 28, height: 16),
+        Paint()..color = const Color(0xFFD99B66),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: tip, width: 28, height: 16),
+        _stroke(2.0),
+      );
+    }
   }
 
   void _paintPizza(Canvas canvas, double w, double h) {
@@ -923,12 +1037,15 @@ class _CookingStationPainter extends CustomPainter {
     final center = Offset(w * 0.50, h * 0.54);
     final r = math.min(w, h) * 0.34;
 
-    // Warm oven glow if cooking
+    // Pulsing warm oven glow while baking!
     if (cookStep > 0 && !isServed) {
+      final pulse = 1.14 + _cookWave * 0.14;
       canvas.drawCircle(
         center,
-        r * 1.15,
-        Paint()..color = const Color(0xFFFF9F1C).withValues(alpha: 0.25),
+        r * pulse,
+        Paint()
+          ..color = const Color(0xFFFF9F1C)
+              .withValues(alpha: 0.22 + _cookWave * 0.25),
       );
     }
 
@@ -947,7 +1064,7 @@ class _CookingStationPainter extends CustomPainter {
     if (addedIds.contains('saus')) {
       canvas.drawCircle(center, r * 0.84, Paint()..color = const Color(0xFFE53935));
     }
-    // Melted cheese layer
+    // Melted cheese layer with shimmering bubbles while baking
     if (addedIds.contains('keju')) {
       canvas.drawCircle(
         center,
@@ -957,17 +1074,32 @@ class _CookingStationPainter extends CustomPainter {
               ? const Color(0xFFFFC93C)
               : const Color(0xFFFFE57F),
       );
+      if (_cookWave > 0.05) {
+        for (var i = 0; i < 4; i++) {
+          final a = i * 1.6 + cookT * 3;
+          final bp = Offset(
+            center.dx + math.cos(a) * r * 0.45,
+            center.dy + math.sin(a) * r * 0.45,
+          );
+          canvas.drawCircle(
+            bp,
+            4 + _cookWave * 5,
+            Paint()..color = Colors.white.withValues(alpha: 0.55),
+          );
+        }
+      }
     }
 
-    // Toppings
+    // Toppings (with drop-in bounce!)
     for (var i = 0; i < addedIds.length; i++) {
       final id = addedIds[i];
       if (id == 'saus' || id == 'keju') continue;
       final angle = i * 1.35 + cookStep * 0.15;
       final dist = r * (0.22 + (i % 3) * 0.20);
+      final dropY = _dropOffsetFor(i, h);
       final pos = Offset(
         center.dx + math.cos(angle) * dist,
-        center.dy + math.sin(angle) * dist,
+        center.dy + math.sin(angle) * dist + dropY,
       );
       if (id == 'tomat') {
         canvas.drawCircle(pos, 12, Paint()..color = const Color(0xFFFF4D4F));
@@ -1072,6 +1204,11 @@ class _CookingStationPainter extends CustomPainter {
       return;
     }
 
+    // Blender vibrates rapidly while blending!
+    final buzzX = math.sin(cookT * math.pi * 10) * 5.0 * _cookWave;
+    canvas.save();
+    canvas.translate(buzzX, 0);
+
     // Blender base
     final base = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.34, h * 0.66, w * 0.32, h * 0.20),
@@ -1095,20 +1232,32 @@ class _CookingStationPainter extends CustomPainter {
       ..close();
     canvas.drawPath(pitcher, Paint()..color = Colors.white.withValues(alpha: 0.85));
 
-    // Blended juice rises with cookStep
+    // Blended juice rises & waves while blending!
     if (cookStep > 0 && addedIds.isNotEmpty) {
       final fillRatio = 0.35 + (cookStep / maxSteps) * 0.45;
       final topY = h * 0.66 - (h * 0.44 * fillRatio);
+      final waveDip = math.sin(cookT * math.pi * 4) * 8.0 * _cookWave;
       final juice = Path()
         ..moveTo(w * 0.36, topY)
-        ..lineTo(w * 0.64, topY)
+        ..quadraticBezierTo(w * 0.50, topY + waveDip, w * 0.64, topY)
         ..lineTo(w * 0.62, h * 0.66)
         ..lineTo(w * 0.38, h * 0.66)
         ..close();
       canvas.drawPath(juice, Paint()..color = blendColor);
     }
 
-    // Fruit chunks inside pitcher before fully blended
+    // Spinning whirlpool blades at bottom of pitcher
+    if (_cookWave > 0.02) {
+      final bladeCenter = Offset(w * 0.50, h * 0.61);
+      final bladeLen = w * 0.09 * math.cos(cookT * math.pi * 8);
+      canvas.drawLine(
+        Offset(bladeCenter.dx - bladeLen, bladeCenter.dy),
+        Offset(bladeCenter.dx + bladeLen, bladeCenter.dy),
+        _stroke(4.0)..color = const Color(0xFF475569),
+      );
+    }
+
+    // Fruit chunks dropping in & swirling rapidly while blending!
     if (cookStep < maxSteps) {
       for (var i = 0; i < addedIds.length; i++) {
         final spec = dish.ingredients.firstWhere(
@@ -1117,9 +1266,12 @@ class _CookingStationPainter extends CustomPainter {
         );
         final col = i % 3;
         final row = i ~/ 3;
+        final swirlX = math.cos(cookT * math.pi * 6 + i) * 16.0 * _cookWave;
+        final swirlY = math.sin(cookT * math.pi * 6 + i) * 12.0 * _cookWave;
+        final dropY = _dropOffsetFor(i, h);
         final pos = Offset(
-          w * (0.43 + col * 0.07) + (cookStep.isOdd ? 4 : -4),
-          h * (0.58 - (row % 3) * 0.09),
+          w * (0.43 + col * 0.07) + swirlX,
+          h * (0.58 - (row % 3) * 0.09) + swirlY + dropY,
         );
         canvas.drawCircle(pos, 12, Paint()..color = spec.color);
         canvas.drawCircle(pos, 12, _stroke(1.8));
@@ -1134,13 +1286,14 @@ class _CookingStationPainter extends CustomPainter {
     );
     canvas.drawRRect(lid, Paint()..color = const Color(0xFF24B47E));
     canvas.drawRRect(lid, s);
+    canvas.restore();
   }
 
   void _paintMieBasoSohun(Canvas canvas, double w, double h) {
     final s = _stroke(3.0);
     final bowlTopCenter = Offset(w * 0.50, h * 0.50);
 
-    // Classic Nusantara Bakso Bowl (white with cheerful red & green rim!)
+    // Classic Nusantara Bakso Bowl
     final bowlBody = Path()
       ..moveTo(w * 0.20, h * 0.50)
       ..quadraticBezierTo(w * 0.24, h * 0.84, w * 0.50, h * 0.84)
@@ -1158,7 +1311,7 @@ class _CookingStationPainter extends CustomPainter {
     canvas.drawOval(rimRect, Paint()..color = const Color(0xFFFFF8EC));
     canvas.drawOval(rimRect, s);
 
-    // Warm golden broth when kuah is added or cooked
+    // Warm golden broth + animated simmering bubbles when boiling!
     if (addedIds.contains('kuah') || cookStep > 0) {
       canvas.drawOval(
         Rect.fromCenter(
@@ -1171,9 +1324,22 @@ class _CookingStationPainter extends CustomPainter {
               ? const Color(0xFFD9A05B)
               : const Color(0xFFF8DB8E),
       );
+      if (_cookWave > 0.05) {
+        for (var i = 0; i < 5; i++) {
+          final bx = w * (0.32 + i * 0.09);
+          final by = h * (0.48 + (i.isEven ? -0.02 : 0.03)) - cookT * 6;
+          canvas.drawCircle(
+            Offset(bx, by),
+            3.5 + _cookWave * 3.5,
+            Paint()..color = Colors.white.withValues(alpha: 0.65),
+          );
+        }
+      }
     }
 
-    // Yellow curly noodles (Mie Kuning)
+    final bobY = math.sin(cookT * math.pi * 4) * 5.0 * _cookWave;
+
+    // Yellow curly noodles (Mie Kuning) gently bobbing in soup
     if (addedIds.contains('mie')) {
       final miePaint = Paint()
         ..color = const Color(0xFFFFC226)
@@ -1181,7 +1347,7 @@ class _CookingStationPainter extends CustomPainter {
         ..strokeWidth = 4.5
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 4; i++) {
-        final y = h * (0.45 + i * 0.032);
+        final y = h * (0.45 + i * 0.032) + bobY;
         final path = Path()
           ..moveTo(w * 0.30, y)
           ..quadraticBezierTo(w * 0.38, y - 9, w * 0.45, y)
@@ -1198,7 +1364,7 @@ class _CookingStationPainter extends CustomPainter {
         ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 4; i++) {
-        final y = h * (0.46 + i * 0.03);
+        final y = h * (0.46 + i * 0.03) - bobY * 0.7;
         final path = Path()
           ..moveTo(w * 0.42, y)
           ..quadraticBezierTo(w * 0.50, y + 8, w * 0.58, y)
@@ -1207,14 +1373,16 @@ class _CookingStationPainter extends CustomPainter {
       }
     }
 
-    // Sawi Hijau & Bakso meatballs
+    // Sawi Hijau & Bakso meatballs (with drop-in bounce & simmering bob!)
     var baksoCount = 0;
     for (var i = 0; i < addedIds.length; i++) {
       final id = addedIds[i];
+      final dropY = _dropOffsetFor(i, h);
+      final itemBob = (i.isEven ? bobY : -bobY);
       if (id == 'sawi') {
         final pos = Offset(
           w * (0.34 + (i % 3) * 0.14),
-          h * (0.47 + (i % 2) * 0.05),
+          h * (0.47 + (i % 2) * 0.05) + dropY + itemBob,
         );
         canvas.drawOval(
           Rect.fromCenter(center: pos, width: 24, height: 14),
@@ -1227,12 +1395,11 @@ class _CookingStationPainter extends CustomPainter {
       } else if (id == 'bakso') {
         final pos = Offset(
           w * (0.38 + (baksoCount % 3) * 0.12),
-          h * (0.49 + ((baksoCount ~/ 3) % 2) * 0.06),
+          h * (0.49 + ((baksoCount ~/ 3) % 2) * 0.06) + dropY + itemBob,
         );
         baksoCount++;
         canvas.drawCircle(pos, 15, Paint()..color = const Color(0xFF9C7A65));
         canvas.drawCircle(pos, 15, _stroke(2.0));
-        // Classic cross-cut on bakso!
         canvas.drawLine(
           pos + const Offset(-5, -5),
           pos + const Offset(5, 5),
@@ -1261,8 +1428,11 @@ class _CookingStationPainter extends CustomPainter {
   }
 
   void _drawSteam(Canvas canvas, double w, double h) {
+    final sway = math.sin(cookT * math.pi * 2) * 8.0 * _cookWave;
+    final rise = cookT * 14.0 * _cookWave;
     final steamPaint = Paint()
-      ..color = const Color(0xFF94A3B8).withValues(alpha: 0.55)
+      ..color = const Color(0xFF94A3B8)
+          .withValues(alpha: 0.48 + _cookWave * 0.30)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
@@ -1270,10 +1440,24 @@ class _CookingStationPainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final x = w * (0.38 + i * 0.12);
       final p = Path()
-        ..moveTo(x, h * 0.30)
-        ..quadraticBezierTo(x - 10, h * 0.22, x, h * 0.16)
-        ..quadraticBezierTo(x + 10, h * 0.10, x, h * 0.05);
+        ..moveTo(x, h * 0.30 - rise * 0.4)
+        ..quadraticBezierTo(x - 10 + sway, h * 0.22 - rise * 0.6, x, h * 0.16 - rise * 0.8)
+        ..quadraticBezierTo(x + 10 - sway, h * 0.10 - rise, x, h * 0.05 - rise);
       canvas.drawPath(p, steamPaint);
+    }
+  }
+
+  void _drawCelebrationStars(Canvas canvas, double w, double h, double t) {
+    final alpha = (1.0 - t).clamp(0.0, 1.0);
+    final starPaint = Paint()
+      ..color = const Color(0xFFFFC226).withValues(alpha: alpha);
+    final cx = w * 0.50;
+    final cy = h * 0.48;
+    for (var i = 0; i < 8; i++) {
+      final a = i * (math.pi / 4) + t * 0.6;
+      final dist = w * (0.14 + t * 0.26);
+      final p = Offset(cx + math.cos(a) * dist, cy + math.sin(a) * dist);
+      canvas.drawCircle(p, 5.5 + (1 - t) * 4.0, starPaint);
     }
   }
 
@@ -1282,5 +1466,8 @@ class _CookingStationPainter extends CustomPainter {
       oldDelegate.dish.kind != dish.kind ||
       oldDelegate.addedIds.length != addedIds.length ||
       oldDelegate.cookStep != cookStep ||
-      oldDelegate.isServed != isServed;
+      oldDelegate.isServed != isServed ||
+      oldDelegate.dropT != dropT ||
+      oldDelegate.cookT != cookT ||
+      oldDelegate.serveT != serveT;
 }
