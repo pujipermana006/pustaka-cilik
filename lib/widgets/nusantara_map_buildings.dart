@@ -11,6 +11,8 @@ enum MapBuildingKind {
   coloringStudio,
   memoryHouse,
   cookingKitchen,
+  smartHome,
+  codingLab,
 }
 
 class MapBuildingArt extends StatelessWidget {
@@ -60,6 +62,8 @@ class _MapBuildingPainter extends CustomPainter {
       MapBuildingKind.coloringStudio => const Color(0xFFFBCFE8),
       MapBuildingKind.memoryHouse => const Color(0xFFBAE6FD),
       MapBuildingKind.cookingKitchen => const Color(0xFFFED7AA),
+      MapBuildingKind.smartHome => const Color(0xFFFEF08A),
+      MapBuildingKind.codingLab => const Color(0xFFDDD6FE),
       _ => const Color(0xFF6EE7B7),
     };
     canvas.drawOval(
@@ -100,6 +104,10 @@ class _MapBuildingPainter extends CustomPainter {
         _drawMemoryHouse(canvas, w, h);
       case MapBuildingKind.cookingKitchen:
         _drawCookingKitchen(canvas, w, h);
+      case MapBuildingKind.smartHome:
+        _drawSmartHome(canvas, w, h);
+      case MapBuildingKind.codingLab:
+        _drawCodingLab(canvas, w, h);
     }
   }
 
@@ -623,6 +631,98 @@ class _MapBuildingPainter extends CustomPainter {
     );
     canvas.drawRRect(pot, Paint()..color = const Color(0xFFFF5A5F));
     canvas.drawRRect(pot, s);
+  }
+
+  void _drawSmartHome(Canvas canvas, double w, double h) {
+    final s = _stroke(2.6);
+    // Bright cheerful smart-home walls
+    final walls = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.20, h * 0.44, w * 0.60, h * 0.40),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(walls, Paint()..color = const Color(0xFFE0F2FE));
+    canvas.drawRRect(walls, s);
+
+    // Peaked sunny roof
+    final roof = Path()
+      ..moveTo(w * 0.14, h * 0.46)
+      ..lineTo(w * 0.50, h * 0.22)
+      ..lineTo(w * 0.86, h * 0.46)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = const Color(0xFF2EA3F2));
+    canvas.drawPath(roof, s);
+
+    // Glowing yellow lightbulb ornament above roof!
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.14),
+      w * 0.085,
+      Paint()..color = const Color(0xFFFFE066),
+    );
+    canvas.drawCircle(Offset(w * 0.50, h * 0.14), w * 0.085, s);
+
+    // Warm lit window + mini door
+    final win = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.28, h * 0.54, w * 0.20, h * 0.18),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(win, Paint()..color = const Color(0xFFFFE066));
+    canvas.drawRRect(win, s);
+
+    final door = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.56, h * 0.56, w * 0.16, h * 0.28),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(door, Paint()..color = const Color(0xFFFF8A4C));
+    canvas.drawRRect(door, s);
+  }
+
+  void _drawCodingLab(Canvas canvas, double w, double h) {
+    final s = _stroke(2.6);
+    // Playful indigo-cyan coding lab walls
+    final walls = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.18, h * 0.42, w * 0.64, h * 0.42),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(walls, Paint()..color = const Color(0xFF8B6CF6));
+    canvas.drawRRect(walls, s);
+
+    // Rounded computer-dome roof
+    final roof = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.24, h * 0.24, w * 0.52, h * 0.20),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(roof, Paint()..color = const Color(0xFF38BDF8));
+    canvas.drawRRect(roof, s);
+
+    // Cute glowing antenna
+    canvas.drawLine(Offset(w * 0.50, h * 0.12), Offset(w * 0.50, h * 0.24), s);
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.11),
+      w * 0.055,
+      Paint()..color = const Color(0xFFFFE066),
+    );
+    canvas.drawCircle(Offset(w * 0.50, h * 0.11), w * 0.055, s);
+
+    // Bright white code screen signboard "</>"
+    final screen = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.26, h * 0.50, w * 0.48, h * 0.26),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(screen, Paint()..color = const Color(0xFF0F172A));
+    canvas.drawRRect(screen, s);
+
+    final tp = TextPainter(
+      text: const TextSpan(
+        text: '</>',
+        style: TextStyle(
+          color: Color(0xFF4ADE80),
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.63 - tp.height / 2));
   }
 
   @override

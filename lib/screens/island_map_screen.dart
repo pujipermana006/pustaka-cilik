@@ -8,9 +8,11 @@ import '../widgets/nusantara_map_buildings.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import 'alphabet_tracing_screen.dart';
+import 'coding_lab_screen.dart';
 import 'coloring_studio_screen.dart';
 import 'cooking_kitchen_screen.dart';
 import 'hijaiyah_playground_screen.dart';
+import 'home_appliances_screen.dart';
 import 'lesson_play_screen.dart';
 import 'matching_playground_screen.dart';
 import 'memory_match_screen.dart';
@@ -131,6 +133,26 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CookingKitchenScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openHomeAppliances() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => HomeAppliancesScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openCodingLab() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CodingLabScreen(
           controller: widget.controller,
         ),
       ),
@@ -568,6 +590,24 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         accentColor: palette.terracottaSecondary,
         shadowColor: palette.coralShadow,
         onTap: _openCookingKitchen,
+      ),
+      _MapLandmarkCard(
+        buildingKind: MapBuildingKind.smartHome,
+        title: 'Rumah Pintar',
+        subtitle: 'Cara menyalakan lampu, TV, kipas & AC',
+        badgeLabel: 'Buka Rumah Pintar',
+        accentColor: palette.mangoAccent,
+        shadowColor: palette.mangoShadow,
+        onTap: _openHomeAppliances,
+      ),
+      _MapLandmarkCard(
+        buildingKind: MapBuildingKind.codingLab,
+        title: 'Lab Koding Cilik',
+        subtitle: 'Jalan panah, kalau-maka & cari bug',
+        badgeLabel: 'Buka Lab Koding',
+        accentColor: palette.berryPurple,
+        shadowColor: palette.berryShadow,
+        onTap: _openCodingLab,
       ),
     ];
 

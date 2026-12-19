@@ -712,4 +712,125 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Rumah Pintar: toggles Lampu/TV/Kipas and answers Tebak Alatnya quiz',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Salsa', ageBand: '4-5 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Rumah Pintar'));
+      await tester.tap(find.text('Buka Rumah Pintar'));
+      await pumpFrame(tester);
+
+      expect(find.text('Rumah Pintar'), findsWidgets);
+      expect(find.text('Status: MATI'), findsOneWidget);
+
+      // Turn on Lampu via Saklar Dinding
+      await tester.ensureVisible(find.text('Tekan Saklar Dinding'));
+      await tester.tap(find.text('Tekan Saklar Dinding'));
+      await pumpFrame(tester);
+      expect(find.text('Status: NYALA'), findsOneWidget);
+
+      // Switch to Televisi & Kipas Angin
+      await tester.ensureVisible(find.text('Televisi (TV)'));
+      await tester.tap(find.text('Televisi (TV)'));
+      await pumpFrame(tester);
+      expect(find.text('Tekan Remot TV'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Kipas Angin'));
+      await tester.tap(find.text('Kipas Angin'));
+      await pumpFrame(tester);
+      expect(find.text('Tekan Tombol Kipas'), findsOneWidget);
+
+      // Switch to Tebak Alatnya quiz mode and answer Lampu -> Saklar Dinding
+      await tester.ensureVisible(find.text('Tebak Alatnya!'));
+      await tester.tap(find.text('Tebak Alatnya!'));
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('Saklar Dinding'));
+      await tester.tap(find.text('Saklar Dinding'));
+      await pumpFrame(tester);
+      expect(find.text('1 Bintang'), findsOneWidget);
+      expect(find.text('Soal Berikutnya'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Lab Koding Cilik: runs Jalan Panah sequence, answers Kalau-Maka, and opens Cari Bug',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final controller = AppController(
+        speech: SilentSpeechService(),
+        injectedPrefs: prefs,
+      );
+      await controller.loadFromDevice();
+      await controller.createProfile(name: 'Fajar', ageBand: '5-6 tahun');
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(PustakaCilikApp(controller: controller));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Buka Lab Koding'));
+      await tester.tap(find.text('Buka Lab Koding'));
+      await pumpFrame(tester);
+
+      expect(find.text('Lab Koding Cilik'), findsWidgets);
+      expect(find.text('Level 1: Jalan Lurus'), findsOneWidget);
+
+      // Add 2 Right arrows and run!
+      await tester.ensureVisible(find.text('Kanan'));
+      await tester.tap(find.text('Kanan'));
+      await pumpFrame(tester);
+      await tester.tap(find.text('Kanan'));
+      await pumpFrame(tester);
+
+      await tester.ensureVisible(find.text('Jalankan ▶'));
+      await tester.tap(find.text('Jalankan ▶'));
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(find.text('1 Bintang'), findsOneWidget);
+      expect(find.text('Level Berikutnya'), findsOneWidget);
+
+      // Switch to Kalau–Maka and answer Merah -> Bus Berhenti
+      await tester.ensureVisible(find.text('Kalau–Maka'));
+      await tester.tap(find.text('Kalau–Maka'));
+      await pumpFrame(tester);
+      await tester.ensureVisible(find.text('Bus Berhenti'));
+      await tester.tap(find.text('Bus Berhenti'));
+      await pumpFrame(tester);
+      expect(find.text('2 Bintang'), findsOneWidget);
+
+      // Switch to Cari Bug tab
+      await tester.ensureVisible(find.text('Cari Bug'));
+      await tester.tap(find.text('Cari Bug'));
+      await pumpFrame(tester);
+      expect(find.text('Bug 1: Panah Salah Arah'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
