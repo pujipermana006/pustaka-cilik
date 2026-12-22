@@ -17,6 +17,7 @@ class StoryActionButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.leading,
     this.variant = StoryButtonVariant.secondary,
     this.fullWidth = false,
     this.semanticLabel,
@@ -25,6 +26,7 @@ class StoryActionButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final Widget? leading;
   final StoryButtonVariant variant;
   final bool fullWidth;
   final String? semanticLabel;
@@ -110,7 +112,9 @@ class _StoryActionButtonState extends State<StoryActionButton> {
             width: widget.fullWidth ? double.infinity : null,
             constraints: const BoxConstraints(minHeight: 54, minWidth: 54),
             margin: EdgeInsets.only(top: pressOffset),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            padding: widget.leading == null
+                ? const EdgeInsets.symmetric(horizontal: 22, vertical: 14)
+                : const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
             decoration: BoxDecoration(
               color: _hovered && enabled
                   ? Color.alphaBlend(Colors.white.withValues(alpha: 0.10), bg)
@@ -134,8 +138,8 @@ class _StoryActionButtonState extends State<StoryActionButton> {
                     widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (widget.icon != null) ...[
-                    Icon(widget.icon, size: 22, color: fg),
+                  if (widget.leading != null || widget.icon != null) ...[
+                    widget.leading ?? Icon(widget.icon, size: 22, color: fg),
                     const SizedBox(width: 10),
                   ],
                   Flexible(

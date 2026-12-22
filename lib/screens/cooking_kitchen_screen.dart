@@ -7,33 +7,22 @@ import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 
-enum _DishKind {
-  nasiGoreng,
-  pizza,
-  jusBuah,
-  mieBasoSohun,
-}
+enum _DishKind { nasiGoreng, pizza, jusBuah, mieBasoSohun }
 
-enum _CookingStage {
-  picking,
-  cooking,
-  served,
-}
+enum _CookingStage { picking, cooking, served }
 
 class _IngredientSpec {
   const _IngredientSpec({
     required this.id,
     required this.name,
     required this.color,
-    required this.icon,
-    this.imageAsset,
   });
 
   final String id;
   final String name;
   final Color color;
-  final IconData icon;
-  final String? imageAsset;
+  String get assetKey => id == 'sosis_pizza' ? 'ing_sosis' : 'ing_$id';
+  String get imageAsset => 'assets/images/cooking/3d/$assetKey.webp';
 }
 
 class _DishSpec {
@@ -44,7 +33,6 @@ class _DishSpec {
     required this.actionLabel,
     required this.cookingVerb,
     required this.accentColor,
-    required this.icon,
     required this.dishImageAsset,
     required this.ingredients,
   });
@@ -55,7 +43,6 @@ class _DishSpec {
   final String actionLabel;
   final String cookingVerb;
   final Color accentColor;
-  final IconData icon;
   final String dishImageAsset;
   final List<_IngredientSpec> ingredients;
 }
@@ -68,49 +55,17 @@ const List<_DishSpec> _kDishes = [
     actionLabel: 'Aduk-Aduk!',
     cookingVerb: 'mengaduk nasi goreng di wajan',
     accentColor: Color(0xFFFF8A4C),
-    icon: Icons.rice_bowl_rounded,
-    dishImageAsset: 'assets/images/cooking/dish_nasi_goreng.jpg',
+    dishImageAsset: 'assets/images/cooking/3d/dish_nasi_goreng.webp',
     ingredients: [
-      _IngredientSpec(
-        id: 'nasi',
-        name: 'Nasi',
-        color: Color(0xFFFFF8E7),
-        icon: Icons.rice_bowl_rounded,
-        imageAsset: 'assets/images/cooking/ing_nasi.jpg',
-      ),
-      _IngredientSpec(
-        id: 'telur',
-        name: 'Telur',
-        color: Color(0xFFFFC226),
-        icon: Icons.egg_rounded,
-        imageAsset: 'assets/images/cooking/ing_telur.jpg',
-      ),
-      _IngredientSpec(
-        id: 'wortel',
-        name: 'Wortel',
-        color: Color(0xFFFF7A2F),
-        icon: Icons.eco_rounded,
-        imageAsset: 'assets/images/cooking/ing_wortel.jpg',
-      ),
-      _IngredientSpec(
-        id: 'kecap',
-        name: 'Kecap',
-        color: Color(0xFF5C3317),
-        icon: Icons.water_drop_rounded,
-      ),
-      _IngredientSpec(
-        id: 'sosis',
-        name: 'Sosis',
-        color: Color(0xFFE55353),
-        icon: Icons.lunch_dining_rounded,
-        imageAsset: 'assets/images/cooking/ing_sosis.jpg',
-      ),
+      _IngredientSpec(id: 'nasi', name: 'Nasi', color: Color(0xFFFFF8E7)),
+      _IngredientSpec(id: 'telur', name: 'Telur', color: Color(0xFFFFC226)),
+      _IngredientSpec(id: 'wortel', name: 'Wortel', color: Color(0xFFFF7A2F)),
+      _IngredientSpec(id: 'kecap', name: 'Kecap', color: Color(0xFF5C3317)),
+      _IngredientSpec(id: 'sosis', name: 'Sosis', color: Color(0xFFE55353)),
       _IngredientSpec(
         id: 'daun_bawang',
         name: 'Daun Bawang',
         color: Color(0xFF24B47E),
-        icon: Icons.grass_rounded,
-        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
       ),
     ],
   ),
@@ -121,47 +76,21 @@ const List<_DishSpec> _kDishes = [
     actionLabel: 'Panggang di Oven!',
     cookingVerb: 'memanggang pizza di oven',
     accentColor: Color(0xFFFF5A5F),
-    icon: Icons.local_pizza_rounded,
-    dishImageAsset: 'assets/images/cooking/dish_pizza.jpg',
+    dishImageAsset: 'assets/images/cooking/3d/dish_pizza.webp',
     ingredients: [
-      _IngredientSpec(
-        id: 'saus',
-        name: 'Saus Tomat',
-        color: Color(0xFFE53935),
-        icon: Icons.water_drop_rounded,
-      ),
-      _IngredientSpec(
-        id: 'keju',
-        name: 'Keju',
-        color: Color(0xFFFFD43B),
-        icon: Icons.layers_rounded,
-      ),
-      _IngredientSpec(
-        id: 'tomat',
-        name: 'Tomat',
-        color: Color(0xFFFF4D4F),
-        icon: Icons.circle_rounded,
-        imageAsset: 'assets/images/cooking/ing_tomat.jpg',
-      ),
-      _IngredientSpec(
-        id: 'jamur',
-        name: 'Jamur',
-        color: Color(0xFFC8A98E),
-        icon: Icons.park_rounded,
-      ),
+      _IngredientSpec(id: 'saus', name: 'Saus Tomat', color: Color(0xFFE53935)),
+      _IngredientSpec(id: 'keju', name: 'Keju', color: Color(0xFFFFD43B)),
+      _IngredientSpec(id: 'tomat', name: 'Tomat', color: Color(0xFFFF4D4F)),
+      _IngredientSpec(id: 'jamur', name: 'Jamur', color: Color(0xFFC8A98E)),
       _IngredientSpec(
         id: 'sosis_pizza',
         name: 'Sosis',
         color: Color(0xFFD94848),
-        icon: Icons.lunch_dining_rounded,
-        imageAsset: 'assets/images/cooking/ing_sosis.jpg',
       ),
       _IngredientSpec(
         id: 'selada',
         name: 'Sayur Hijau',
         color: Color(0xFF24B47E),
-        icon: Icons.eco_rounded,
-        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
       ),
     ],
   ),
@@ -172,45 +101,22 @@ const List<_DishSpec> _kDishes = [
     actionLabel: 'Nyalakan Blender!',
     cookingVerb: 'memblender jus buah segar',
     accentColor: Color(0xFF24B47E),
-    icon: Icons.local_drink_rounded,
-    dishImageAsset: 'assets/images/cooking/dish_jus_buah.jpg',
+    dishImageAsset: 'assets/images/cooking/3d/dish_jus_buah.webp',
     ingredients: [
-      _IngredientSpec(
-        id: 'mangga',
-        name: 'Mangga',
-        color: Color(0xFFFFB703),
-        icon: Icons.brightness_5_rounded,
-      ),
+      _IngredientSpec(id: 'mangga', name: 'Mangga', color: Color(0xFFFFB703)),
       _IngredientSpec(
         id: 'stroberi',
         name: 'Stroberi',
         color: Color(0xFFFF4D6D),
-        icon: Icons.favorite_rounded,
       ),
-      _IngredientSpec(
-        id: 'pisang',
-        name: 'Pisang',
-        color: Color(0xFFFFE066),
-        icon: Icons.bakery_dining_rounded,
-      ),
+      _IngredientSpec(id: 'pisang', name: 'Pisang', color: Color(0xFFFFE066)),
       _IngredientSpec(
         id: 'semangka',
         name: 'Semangka',
         color: Color(0xFFEF476F),
-        icon: Icons.pie_chart_rounded,
       ),
-      _IngredientSpec(
-        id: 'susu',
-        name: 'Susu',
-        color: Color(0xFFFFFBF0),
-        icon: Icons.local_cafe_rounded,
-      ),
-      _IngredientSpec(
-        id: 'es_batu',
-        name: 'Es Batu',
-        color: Color(0xFF90E0EF),
-        icon: Icons.ac_unit_rounded,
-      ),
+      _IngredientSpec(id: 'susu', name: 'Susu', color: Color(0xFFFFFBF0)),
+      _IngredientSpec(id: 'es_batu', name: 'Es Batu', color: Color(0xFF90E0EF)),
     ],
   ),
   _DishSpec(
@@ -220,58 +126,24 @@ const List<_DishSpec> _kDishes = [
     actionLabel: 'Rebus & Aduk!',
     cookingVerb: 'memasak mie baso sohun hangat',
     accentColor: Color(0xFF2EA3F2),
-    icon: Icons.ramen_dining_rounded,
-    dishImageAsset: 'assets/images/cooking/dish_mie_baso_sohun.jpg',
+    dishImageAsset: 'assets/images/cooking/3d/dish_mie_baso_sohun.webp',
     ingredients: [
-      _IngredientSpec(
-        id: 'mie',
-        name: 'Mie Kuning',
-        color: Color(0xFFFFC93C),
-        icon: Icons.ramen_dining_rounded,
-        imageAsset: 'assets/images/cooking/ing_mie.jpg',
-      ),
-      _IngredientSpec(
-        id: 'sohun',
-        name: 'Sohun',
-        color: Color(0xFFF1F5F9),
-        icon: Icons.waves_rounded,
-        imageAsset: 'assets/images/cooking/ing_sohun.jpg',
-      ),
-      _IngredientSpec(
-        id: 'bakso',
-        name: 'Bakso',
-        color: Color(0xFF9C7A65),
-        icon: Icons.sports_baseball_rounded,
-        imageAsset: 'assets/images/cooking/ing_bakso.jpg',
-      ),
-      _IngredientSpec(
-        id: 'sawi',
-        name: 'Sawi Hijau',
-        color: Color(0xFF24B47E),
-        icon: Icons.eco_rounded,
-        imageAsset: 'assets/images/cooking/ing_sawi.jpg',
-      ),
-      _IngredientSpec(
-        id: 'kuah',
-        name: 'Kuah Kaldu',
-        color: Color(0xFFF6D58E),
-        icon: Icons.soup_kitchen_rounded,
-      ),
+      _IngredientSpec(id: 'mie', name: 'Mie Kuning', color: Color(0xFFFFC93C)),
+      _IngredientSpec(id: 'sohun', name: 'Sohun', color: Color(0xFFF1F5F9)),
+      _IngredientSpec(id: 'bakso', name: 'Bakso', color: Color(0xFF9C7A65)),
+      _IngredientSpec(id: 'sawi', name: 'Sawi Hijau', color: Color(0xFF24B47E)),
+      _IngredientSpec(id: 'kuah', name: 'Kuah Kaldu', color: Color(0xFFF6D58E)),
       _IngredientSpec(
         id: 'kecap_mie',
         name: 'Kecap & Saus',
         color: Color(0xFF7B3F00),
-        icon: Icons.water_drop_rounded,
       ),
     ],
   ),
 ];
 
 class CookingKitchenScreen extends StatefulWidget {
-  const CookingKitchenScreen({
-    super.key,
-    required this.controller,
-  });
+  const CookingKitchenScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -325,14 +197,11 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
   }
 
   String get _dishAudioKey => switch (_dish.kind) {
-        _DishKind.nasiGoreng => 'cook_nasi_goreng',
-        _DishKind.pizza => 'cook_pizza',
-        _DishKind.jusBuah => 'cook_jus_buah',
-        _DishKind.mieBasoSohun => 'cook_mie_baso',
-      };
-
-  String _ingredientAudioKey(String id) =>
-      id == 'sosis_pizza' ? 'ing_sosis' : 'ing_$id';
+    _DishKind.nasiGoreng => 'cook_nasi_goreng',
+    _DishKind.pizza => 'cook_pizza',
+    _DishKind.jusBuah => 'cook_jus_buah',
+    _DishKind.mieBasoSohun => 'cook_mie_baso',
+  };
 
   void _selectDish(int index) {
     if (index == _dishIndex && _stage == _CookingStage.picking) return;
@@ -367,10 +236,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
           '${ing.name} masuk! Boleh tambah bahan lagi atau langsung ${_dish.actionLabel.toLowerCase()}';
     });
     _dropController.forward(from: 0);
-    widget.controller.speech.playGameAudio(
-      _ingredientAudioKey(ing.id),
-      ing.name,
-    );
+    widget.controller.speech.playGameAudio(ing.assetKey, ing.name);
   }
 
   void _cookStepTap() {
@@ -396,10 +262,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
             'Asyik! Terus ketuk untuk ${_dish.cookingVerb} ($nextSteps/$_maxCookSteps)...';
       });
       _cookController.forward(from: 0);
-      widget.controller.speech.playGameAudio(
-        'cook_aduk',
-        'Aduk terus!',
-      );
+      widget.controller.speech.playGameAudio('cook_aduk', 'Aduk terus!');
     } else {
       setState(() {
         _stage = _CookingStage.served;
@@ -497,19 +360,30 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                           alignment: WrapAlignment.center,
                           children: [
                             for (var i = 0; i < _kDishes.length; i++)
-                              StoryActionButton(
-                                label: _kDishes[i].shortLabel,
-                                icon: _kDishes[i].icon,
-                                variant: i == _dishIndex
-                                    ? (i == 0
-                                        ? StoryButtonVariant.coral
-                                        : i == 1
+                              SizedBox(
+                                width: constraints.maxWidth < 640
+                                    ? (constraints.maxWidth - 2 * pad - 10) / 2
+                                    : 172,
+                                child: StoryActionButton(
+                                  fullWidth: true,
+                                  label: _kDishes[i].shortLabel,
+                                  leading: Image.asset(
+                                    _kDishes[i].dishImageAsset,
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  variant: i == _dishIndex
+                                      ? (i == 0
+                                            ? StoryButtonVariant.coral
+                                            : i == 1
                                             ? StoryButtonVariant.accent
                                             : i == 2
-                                                ? StoryButtonVariant.jungle
-                                                : StoryButtonVariant.ocean)
-                                    : StoryButtonVariant.secondary,
-                                onPressed: () => _selectDish(i),
+                                            ? StoryButtonVariant.jungle
+                                            : StoryButtonVariant.ocean)
+                                      : StoryButtonVariant.secondary,
+                                  onPressed: () => _selectDish(i),
+                                ),
                               ),
                           ],
                         ),
@@ -520,8 +394,9 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: palette.elevatedSurface,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.cardRadius),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.cardRadius,
+                            ),
                             border: Border.all(
                               color: _dish.accentColor.withValues(alpha: 0.7),
                               width: 2.4,
@@ -536,8 +411,9 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                                   TarsiusMascot(
                                     size: 58,
                                     mood: _mood,
-                                    onTap: () => widget.controller.speech
-                                        .speak(_feedback),
+                                    onTap: () => widget.controller.speech.speak(
+                                      _feedback,
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -547,18 +423,18 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                                       children: [
                                         Text(
                                           _dish.title,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge,
                                         ),
                                         const SizedBox(height: 2),
                                         Semantics(
                                           liveRegion: true,
                                           child: Text(
                                             _feedback,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
                                           ),
                                         ),
                                       ],
@@ -644,12 +520,33 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                           children: [
                             Transform.scale(
                               scale: popScale,
-                              child: Container(
-                                color: Colors.white,
-                                child: Image.asset(
-                                  _dish.dishImageAsset,
-                                  key: const ValueKey('served-dish-photo'),
-                                  fit: BoxFit.contain,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      palette.elevatedSurface,
+                                      Color.alphaBlend(
+                                        _dish.accentColor.withValues(
+                                          alpha: 0.22,
+                                        ),
+                                        palette.warmSurface,
+                                      ),
+                                    ],
+                                    radius: 0.76,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    54,
+                                    16,
+                                    14,
+                                  ),
+                                  child: Image.asset(
+                                    _dish.dishImageAsset,
+                                    semanticLabel: _dish.title,
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
                             ),
@@ -687,7 +584,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                                   serveT: serveT,
                                 ),
                               ),
-                              ..._buildPhotoIngredientSprites(
+                              ..._buildIngredientSprites(
                                 w: w,
                                 h: h,
                                 dropT: dropT,
@@ -800,8 +697,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                 label: 'Ulang',
                 icon: Icons.refresh_rounded,
                 variant: StoryButtonVariant.secondary,
-                onPressed:
-                    _addedIngredients.isEmpty ? null : _resetCurrentDish,
+                onPressed: _addedIngredients.isEmpty ? null : _resetCurrentDish,
               ),
             ],
           ),
@@ -827,11 +723,11 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _dish.ingredients.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: MediaQuery.sizeOf(context).width >= 400 ? 3 : 2,
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 2.15,
+            mainAxisExtent: 100 + MediaQuery.textScalerOf(context).scale(32),
           ),
           itemBuilder: (context, index) {
             final ing = _dish.ingredients[index];
@@ -848,76 +744,94 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                   onTap: disabled ? null : () => _addIngredient(ing),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 140),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: count > 0
-                          ? ing.color.withValues(alpha: 0.18)
-                          : palette.warmSurface,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          palette.elevatedSurface,
+                          Color.alphaBlend(
+                            ing.color.withValues(
+                              alpha: count > 0 ? 0.32 : 0.12,
+                            ),
+                            palette.warmSurface,
+                          ),
+                        ],
+                      ),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: count > 0 ? ing.color : palette.controlBorder,
-                        width: count > 0 ? 2.6 : 1.8,
+                        color: count > 0
+                            ? palette.junglePrimary
+                            : palette.controlBorder.withValues(alpha: 0.55),
+                        width: 2,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: ing.imageAsset != null
-                                ? Colors.white
-                                : ing.color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF3A2718),
-                              width: 1.6,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: ing.imageAsset != null
-                              ? Image.asset(
-                                  ing.imageAsset!,
-                                  fit: BoxFit.cover,
-                                )
-                              : Icon(
-                                  ing.icon,
-                                  size: 20,
-                                  color: ing.color.computeLuminance() > 0.55
-                                      ? const Color(0xFF3A2718)
-                                      : Colors.white,
-                                ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: palette.controlBorder.withValues(alpha: 0.35),
+                          offset: const Offset(0, 3),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ing.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
+                      ],
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Column(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: Image.asset(
+                                  ing.imageAsset,
+                                  fit: BoxFit.contain,
                                 ),
                               ),
-                              if (count > 0)
-                                Text(
-                                  'x$count',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                    color: palette.junglePrimary,
+                            ),
+                            SizedBox(
+                              height: MediaQuery.textScalerOf(
+                                context,
+                              ).scale(34),
+                              child: Center(
+                                child: Text(
+                                  ing.name,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    height: 1.15,
                                   ),
                                 ),
-                            ],
-                          ),
+                              ),
+                            ),
+                          ],
                         ),
+                        if (count > 0)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: palette.junglePrimary,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  '×$count',
+                                  style: TextStyle(
+                                    color: palette.onJunglePrimary,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -930,7 +844,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
     );
   }
 
-  List<Widget> _buildPhotoIngredientSprites({
+  List<Widget> _buildIngredientSprites({
     required double w,
     required double h,
     required double dropT,
@@ -948,7 +862,6 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
         (e) => e.id == id,
         orElse: () => _dish.ingredients.first,
       );
-      if (spec.imageAsset == null) continue;
 
       final isLatest = i == _addedIngredients.length - 1;
       final dropY = (isLatest && dropT > 0 && dropT < 1)
@@ -963,7 +876,8 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
           : math.sin(cookT * math.pi * 4 + i) * 5.0 * cookWave;
 
       final left = centerX + math.cos(angle) * rx - spriteSize / 2;
-      final top = centerY + math.sin(angle) * ry + tossY + dropY - spriteSize / 2;
+      final top =
+          centerY + math.sin(angle) * ry + tossY + dropY - spriteSize / 2;
 
       sprites.add(
         Positioned(
@@ -972,27 +886,10 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
           width: spriteSize,
           height: spriteSize,
           child: IgnorePointer(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: 2.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                spec.imageAsset!,
-                fit: BoxFit.cover,
-              ),
+            child: Image.asset(
+              spec.imageAsset,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
           ),
         ),
