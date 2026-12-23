@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 
 /// A quiet seascape behind the recommended island.
 class IslandHorizon extends CustomPainter {
-  const IslandHorizon(this.night);
+  IslandHorizon(bool dark)
+    : hour = DateTime.now().hour,
+      night = dark || DateTime.now().hour < 6 || DateTime.now().hour >= 18;
+  final int hour;
   final bool night;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final paint = Paint();
-    final sky = night ? const Color(0xff26366a) : const Color(0xff268888);
+    final sky = night
+        ? const Color(0xff26366a)
+        : hour >= 15
+        ? const Color(0xffae5263)
+        : hour < 11
+        ? const Color(0xff4daacc)
+        : const Color(0xff268888);
     final sea = night ? const Color(0xff154059) : const Color(0xff087172);
     final bounds = Offset.zero & size;
     canvas.drawRect(
@@ -78,5 +87,6 @@ class IslandHorizon extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(IslandHorizon oldDelegate) => night != oldDelegate.night;
+  bool shouldRepaint(IslandHorizon oldDelegate) =>
+      night != oldDelegate.night || hour != oldDelegate.hour;
 }

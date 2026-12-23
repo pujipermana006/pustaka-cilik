@@ -20,10 +20,7 @@ class _FillStep {
 }
 
 class ColoringStudioScreen extends StatefulWidget {
-  const ColoringStudioScreen({
-    super.key,
-    required this.controller,
-  });
+  const ColoringStudioScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -33,8 +30,9 @@ class ColoringStudioScreen extends StatefulWidget {
 
 class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
   ColoringCategory _category = ColoringCategory.scenery;
-  late ColoringPage _page =
-      ColoringCatalog.byCategory(ColoringCategory.scenery).first;
+  late ColoringPage _page = ColoringCatalog.byCategory(
+    ColoringCategory.scenery,
+  ).first;
   CrayonColor _crayon = Crayons.merah;
   bool _eraser = false;
   final List<_FillStep> _history = <_FillStep>[];
@@ -105,12 +103,12 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
         _feedback = '${region.label} dihapus, boleh diwarnai lagi.';
       } else {
         _mood = TarsiusMood.happy;
-        _feedback =
-            '${region.label} jadi warna ${_crayon.name.toLowerCase()}!';
+        _feedback = '${region.label} jadi warna ${_crayon.name.toLowerCase()}!';
       }
     });
 
     if (!wasComplete && nowComplete) {
+      widget.controller.reward('color');
       widget.controller.speech.playClip(
         'sfx_lesson_done',
         'Hore! Gambarmu sudah penuh warna! Kamu hebat sekali!',
@@ -165,13 +163,12 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
   }
 
   Map<String, Color> _exampleFills(ColoringPage page) => {
-        for (final r in page.regions) r.id: r.suggested.color,
-      };
+    for (final r in page.regions) r.id: r.suggested.color,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final filled =
-        _page.regions.where((r) => _fills.containsKey(r.id)).length;
+    final filled = _page.regions.where((r) => _fills.containsKey(r.id)).length;
 
     return TropicalWorldBackdrop(
       child: Scaffold(
@@ -289,7 +286,8 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       child: Semantics(
-        label: 'Kanvas mewarnai ${_page.title}. Ketuk bagian gambar untuk '
+        label:
+            'Kanvas mewarnai ${_page.title}. Ketuk bagian gambar untuk '
             'memberi warna.',
         child: ColoringCanvas(
           key: const ValueKey('coloring-canvas'),
@@ -418,10 +416,7 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        Text(
-          'Contoh Warna',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('Contoh Warna', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 6),
         Container(
           key: const ValueKey('coloring-example-preview'),
@@ -473,7 +468,9 @@ class _PageThumbnail extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            width: MediaQuery.sizeOf(context).width < 540 ? (MediaQuery.sizeOf(context).width - 56) / 3 : 160,
+            width: MediaQuery.sizeOf(context).width < 540
+                ? (MediaQuery.sizeOf(context).width - 56) / 3
+                : 160,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: palette.elevatedSurface,
@@ -484,7 +481,9 @@ class _PageThumbnail extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: selected ? palette.jungleShadow : palette.controlBorder,
+                  color: selected
+                      ? palette.jungleShadow
+                      : palette.controlBorder,
                   offset: const Offset(0, 4),
                   blurRadius: 0,
                 ),

@@ -309,6 +309,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
+      widget.controller.reward('number', skill: 'hitung');
       _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1950), () {
         if (mounted && _numberCompleted && _tab == _NumberTab.trace) {
           final next =
@@ -343,6 +344,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
+      widget.controller.reward('number', skill: 'hitung');
       _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
         if (mounted && _countAnsweredCorrect && _tab == _NumberTab.count) {
           _nextCountRound();
@@ -407,6 +409,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
+      widget.controller.reward('number', skill: 'hitung');
       _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
         if (mounted && _compareAnsweredCorrect && _tab == _NumberTab.compare) {
           _nextCompareRound();
@@ -468,6 +471,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
+      widget.controller.reward('number', skill: 'hitung');
       _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
         if (mounted && _mathAnsweredCorrect && _tab == _NumberTab.mathOps) {
           _nextMathRound();

@@ -61,6 +61,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
   }
 
   void _scheduleAutoNext(VoidCallback action, {int ms = 1250}) {
+    widget.controller.reward('match');
     _autoNextTimer?.cancel();
     _autoNextTimer = ForegroundTimer(Duration(milliseconds: ms), () {
       if (mounted) {

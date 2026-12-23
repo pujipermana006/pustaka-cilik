@@ -6,9 +6,13 @@ class _Place {
     required this.title,
     required this.accentColor,
     required this.onTap,
+    this.game,
+    this.locked = false,
     this.progress,
     this.recommended = false,
   });
+  final Discovery? game;
+  final bool locked;
   final MapBuildingKind buildingKind;
   final String title;
   final Color accentColor;
@@ -107,7 +111,14 @@ class _Trail {
 }
 
 class _AdventureMap extends StatefulWidget {
-  const _AdventureMap({super.key, required this.places});
+  const _AdventureMap({
+    super.key,
+    required this.places,
+    required this.book,
+    required this.zoom,
+  });
+  final AdventureBook book;
+  final double zoom;
   final List<_Place> places;
   @override
   State<_AdventureMap> createState() => _AdventureMapState();
@@ -119,6 +130,22 @@ class _AdventureMapState extends State<_AdventureMap>
   int? _here, _target;
   PathMetric? _route;
   final _board = GlobalKey();
+  late final _keys = List.generate(widget.places.length, (_) => GlobalKey());
+  late _Trail _layout;
+  Future<void> visit(int index) async {
+    final destination = _keys[index].currentContext;
+    if (destination == null || _target != null) return;
+    await Scrollable.ensureVisible(
+      destination,
+      alignment: .5,
+      duration: context.reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 380),
+      curve: Curves.easeOut,
+    );
+    if (mounted) await _go(index, _layout);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -149,7 +176,11 @@ class _AdventureMapState extends State<_AdventureMap>
       var from = _here;
       var r = from == null ? 0 : map.row(from);
       final box = _board.currentContext!.findRenderObject()! as RenderBox;
-      final viewport = RenderAbstractViewport.maybeOf(box);
+      final vertical = Scrollable.maybeOf(context, axis: Axis.vertical);
+      final horizontal = RenderAbstractViewport.maybeOf(box);
+      final viewport = horizontal == null
+          ? null
+          : RenderAbstractViewport.maybeOf(horizontal.parent);
       if (viewport != null) {
         final start = from == null ? map.hub(r) : map.gate(from);
         final visible = viewport.paintBounds.contains(
@@ -167,7 +198,7 @@ class _AdventureMapState extends State<_AdventureMap>
           map.gate(i),
         );
         if (gate.dy < 72 || gate.dy > viewport.paintBounds.bottom - 8) {
-          final scroll = Scrollable.of(context).position;
+          final scroll = vertical!.position;
           final offset =
               scroll.pixels + gate.dy - viewport.paintBounds.height * .45;
           scroll.animateTo(
@@ -206,68 +237,112 @@ class _AdventureMapState extends State<_AdventureMap>
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) {
-        final map = _Trail(box.maxWidth, widget.places.length, scaler);
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: SizedBox(
-            key: _board,
-            height: map.height,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(painter: _Terrain(map, night)),
-                  ),
-                ),
-                for (int i = 0; i < widget.places.length; i++)
-                  Positioned(
-                    left: map.center(i).dx - map.nodeWidth / 2,
-                    top: map.center(i).dy - map.art / 2,
-                    width: map.nodeWidth,
-                    child: _Destination(
-                      place: widget.places[i],
-                      size: map.art,
-                      selected: _target == i,
-                      onTap: () => _go(i, map),
-                    ),
-                  ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: _walk,
-                      builder: (context, child) {
-                        final t = Curves.easeInOut.transform(
-                          (_walk.value / .88).clamp(0, 1),
-                        );
-                        final distance = (_route?.length ?? 0) * t;
-                        final tangent = _route?.getTangentForOffset(distance);
-                        final pos =
-                            tangent?.position ??
-                            (_here == null ? map.hub(0) : map.gate(_here!));
-                        final step =
-                            math.sin(distance / 38 * math.pi * 2) *
-                            math.min(1.0, math.min(t, 1 - t) * 12);
-                        return Transform.translate(
-                          offset: pos - const Offset(36, 64),
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              key: const ValueKey('map-walker'),
-                              size: const Size(72, 72),
-                              painter: _Traveler(
-                                step,
-                                (tangent?.vector.dx ?? 1) < 0,
-                                map.width < 420 ? 0.85 : 1,
-                              ),
-                            ),
+        final map = _layout = _Trail(
+          box.maxWidth / widget.zoom,
+          widget.places.length,
+          scaler,
+        );
+        return SizedBox(
+          height: map.height * widget.zoom,
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox(
+              width: map.width,
+              height: map.height,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: SizedBox(
+                  key: _board,
+                  height: map.height,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(painter: _Terrain(map, night)),
+                        ),
+                      ),
+                      for (int i = 0; i < widget.places.length; i++)
+                        Positioned(
+                          left: map.center(i).dx - map.nodeWidth / 2,
+                          top: map.center(i).dy - map.art / 2,
+                          width: map.nodeWidth,
+                          child: _Destination(
+                            key: _keys[i],
+                            place: widget.places[i],
+                            size: map.art,
+                            selected: _target == i,
+                            onTap: () => _go(i, map),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        child: IgnorePointer(
+                          child: AnimatedBuilder(
+                            animation: _walk,
+                            builder: (context, child) {
+                              final t = Curves.easeInOut.transform(
+                                (_walk.value / .88).clamp(0, 1),
+                              );
+                              final distance = (_route?.length ?? 0) * t;
+                              final tangent = _route?.getTangentForOffset(
+                                distance,
+                              );
+                              final pos =
+                                  tangent?.position ??
+                                  (_here == null
+                                      ? map.hub(0)
+                                      : map.gate(_here!));
+                              final step =
+                                  math.sin(distance / 38 * math.pi * 2) *
+                                  math.min(1.0, math.min(t, 1 - t) * 12);
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  if (_route != null && t < 1)
+                                    for (int n = 1; n <= 4; n++)
+                                      if (distance > 14 * n)
+                                        Transform.translate(
+                                          offset:
+                                              _route!
+                                                  .getTangentForOffset(
+                                                    distance - 14 * n,
+                                                  )!
+                                                  .position -
+                                              Offset(n.isEven ? 3 : 8, 6),
+                                          child: Icon(
+                                            Icons.pets_rounded,
+                                            size: 11,
+                                            color: const Color(
+                                              0xff633318,
+                                            ).withValues(alpha: .9 - n * .16),
+                                          ),
+                                        ),
+                                  Transform.translate(
+                                    offset: pos - const Offset(36, 64),
+                                    child: RepaintBoundary(
+                                      child: CustomPaint(
+                                        key: const ValueKey('map-walker'),
+                                        size: const Size(72, 72),
+                                        painter: _Traveler(
+                                          step,
+                                          (tangent?.vector.dx ?? 1) < 0,
+                                          map.width < 420 ? 0.85 : 1,
+                                          widget.book,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -278,6 +353,7 @@ class _AdventureMapState extends State<_AdventureMap>
 
 class _Destination extends StatelessWidget {
   const _Destination({
+    super.key,
     required this.place,
     required this.size,
     required this.selected,
@@ -311,7 +387,26 @@ class _Destination extends StatelessWidget {
                     ? Duration.zero
                     : const Duration(milliseconds: 180),
                 scale: selected ? 1.1 : 1,
-                child: MapBuildingArt(kind: place.buildingKind, size: size),
+                child: place.game == null
+                    ? MapBuildingArt(kind: place.buildingKind, size: size)
+                    : place.locked
+                    ? Icon(Icons.lock_rounded, color: p.inkPrimary, size: size)
+                    : switch (place.game!) {
+                        Discovery.train => Icon(
+                          Icons.train_rounded,
+                          size: size,
+                          color: const Color(0xffb04636),
+                        ),
+                        Discovery.traffic => Icon(
+                          Icons.traffic_rounded,
+                          size: size,
+                          color: const Color(0xff324560),
+                        ),
+                        _ => WordPictureBadge(
+                          word: place.game!.word,
+                          size: size,
+                        ),
+                      },
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
@@ -474,6 +569,75 @@ class _Terrain extends CustomPainter {
         );
       }
     }
+    // Small boats, cascades and trees between islands, painted once at rest.
+    for (int row = 0; row < map.rows - 1; row++) {
+      final x = w * (row.isEven ? 0.74 : .24);
+      final y = map.hub(row + 1).dy - 49;
+      canvas.save();
+      canvas.translate(x, y);
+      final wood = brush
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xff985034);
+      if (row % 3 == 1) {
+        for (int n = -1; n <= 1; n++) {
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(n * 14, -22 + n.abs() * 5),
+              width: 28,
+              height: 35,
+            ),
+            wood..color = const Color(0xff4a7868),
+          );
+          canvas.drawCircle(
+            Offset(n * 13, -36),
+            11,
+            wood..color = const Color(0xff358259),
+          );
+        }
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-9, -27, 18, 36),
+            const Radius.circular(5),
+          ),
+          wood..color = const Color(0xff9ceaff),
+        );
+        for (int j = -1; j <= 1; j++) {
+          canvas.drawCircle(Offset(j * 7, 8), 6, wood..color = Colors.white70);
+        }
+      } else {
+        canvas.drawPath(
+          Path()
+            ..moveTo(-22, 0)
+            ..lineTo(22, 0)
+            ..lineTo(13, 9)
+            ..lineTo(-14, 9)
+            ..close(),
+          wood,
+        );
+        canvas.drawLine(
+          const Offset(0, -27),
+          Offset.zero,
+          wood..strokeWidth = 2,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(-2, -26)
+            ..lineTo(-2, -3)
+            ..lineTo(-18, -3)
+            ..close(),
+          wood..color = Colors.white,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(2, -21)
+            ..lineTo(2, -3)
+            ..lineTo(16, -3)
+            ..close(),
+          wood..color = const Color(0xffffb839),
+        );
+      }
+      canvas.restore();
+    }
     final paths = Path();
     for (int r = 0; r < map.rows; r++) {
       final hub = map.hub(r);
@@ -514,6 +678,30 @@ class _Terrain extends CustomPainter {
         );
       }
     }
+    for (int r = 0; r < map.rows - 1; r++) {
+      final bridge = Path()..moveTo(map.hub(r).dx, map.hub(r).dy);
+      map.trunk(bridge, r);
+      final metric = bridge.computeMetrics().first;
+      for (int j = -3; j <= 3; j++) {
+        final center = metric
+            .getTangentForOffset(metric.length * .73 + j * 7)!
+            .position;
+        canvas.drawLine(
+          center - const Offset(11, 0),
+          center + const Offset(11, 0),
+          brush
+            ..color = const Color(0xff93542e)
+            ..strokeWidth = 6,
+        );
+        canvas.drawLine(
+          center - const Offset(10, 1),
+          center + const Offset(10, -1),
+          brush
+            ..color = const Color(0xffebb16b)
+            ..strokeWidth = 4,
+        );
+      }
+    }
     for (int r = 0; r < map.rows; r++) {
       canvas.drawCircle(map.hub(r), 14, brush..color = const Color(0xff996740));
       canvas.drawCircle(map.hub(r), 11, brush..color = const Color(0xffffedac));
@@ -530,7 +718,13 @@ class _Terrain extends CustomPainter {
 }
 
 class _Traveler extends CustomPainter {
-  const _Traveler(this.step, this.left, this.scale);
+  _Traveler(this.step, this.left, this.scale, AdventureBook book)
+    : coat = book.equipped('Jaket'),
+      hat = book.equipped('Topi'),
+      bag = book.equipped('Tas'),
+      companion = book.companion;
+  final bool coat, hat, bag;
+  final int companion;
   final double step, scale;
   final bool left;
 
@@ -588,7 +782,8 @@ class _Traveler extends CustomPainter {
     }
     canvas.translate(0, bob);
     oval(0, -16, 23, 22, dark);
-    oval(0, -16, 20, 19, fur);
+    if (bag) oval(-10, -16, 12, 16, const Color(0xffffb32f));
+    oval(0, -16, 20, 19, coat ? const Color(0xff157aa9) : fur);
     oval(1, -15, 13, 15, cream);
     for (final side in [-1.0, 1.0]) {
       final paw = Offset(side * (13 - step * 4), -13 + side * step * 3);
@@ -625,10 +820,33 @@ class _Traveler extends CustomPainter {
     );
     oval(-4, -53, 13, 6, const Color(0xff287a48));
     oval(4, -55, 10, 7, const Color(0xff73be47));
+    if (hat) {
+      oval(0, -52, 38, 7, const Color(0xffbc6325));
+      oval(0, -56, 26, 10, const Color(0xffffb934));
+    }
+    if (companion != 0) {
+      final x = -24.0, y = -7 + step.abs() * 2;
+      final color = companion == 1
+          ? const Color(0xffffbe53)
+          : const Color(0xfffef6e4);
+      for (final d in [-4.0, 4.0]) {
+        oval(x + d, y - 6, 5, companion == 1 ? 8 : 15, color);
+      }
+      oval(x, y, 17, 14, color);
+      for (final d in [-3.0, 3.0]) {
+        oval(x + d, y - 1, 3, 4, dark);
+      }
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_Traveler old) =>
-      step != old.step || left != old.left || scale != old.scale;
+      step != old.step ||
+      left != old.left ||
+      scale != old.scale ||
+      hat != old.hat ||
+      bag != old.bag ||
+      coat != old.coat ||
+      companion != old.companion;
 }

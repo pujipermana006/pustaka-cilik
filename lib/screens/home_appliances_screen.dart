@@ -329,6 +329,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
         _quizSolved = true;
         _wrongToolId = null;
         _quizScore++;
+        widget.controller.reward('home');
         _mood = TarsiusMood.happy;
         final toolName = _kTools[toolId]!.label;
         _feedback = 'Benar sekali! ${app.name} dinyalakan dengan $toolName!';

@@ -7,6 +7,7 @@ import '../models/phonics_curriculum.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
+import '../widgets/weekly_report.dart';
 import '../widgets/tarsius_mascot.dart';
 
 Future<bool> showParentalGateDialog(BuildContext context) async {
@@ -51,7 +52,8 @@ class _ParentalGateDialogState extends State<_ParentalGateDialog> {
       Navigator.of(context).pop(true);
     } else {
       setState(() {
-        _errorText = 'Jawaban belum tepat. Hasil $_left + $_right adalah bilangan dua digit.';
+        _errorText =
+            'Jawaban belum tepat. Hasil $_left + $_right adalah bilangan dua digit.';
       });
     }
   }
@@ -182,7 +184,9 @@ class ParentZoneScreen extends StatelessWidget {
         final nextLesson = controller.buildNextRecommendedLesson(profile);
         final reviewItems = controller.getReviewItems(profile);
         final masteredItems = profile.masteredStreaks.entries
-            .where((e) => e.value >= 1 && !profile.reviewItemIds.contains(e.key))
+            .where(
+              (e) => e.value >= 1 && !profile.reviewItemIds.contains(e.key),
+            )
             .map((e) => NusantaraCurriculum.findItemById(e.key))
             .whereType<PhonicsItem>()
             .toList();
@@ -265,11 +269,14 @@ class ParentZoneScreen extends StatelessWidget {
     List<PhonicsItem> masteredItems,
   ) {
     final hasHistory =
-        profile.completedLessonIds.isNotEmpty || profile.recentSessions.isNotEmpty;
+        profile.completedLessonIds.isNotEmpty ||
+        profile.recentSessions.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        WeeklyReport(book: controller.book),
+        const SizedBox(height: 20),
         const LeafTrailDivider(label: 'Catatan Belajar Nyata'),
         const SizedBox(height: 14),
         if (!hasHistory)
@@ -408,9 +415,8 @@ class ParentZoneScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${session.lessonTitle}: tepat langsung ${session.firstTryCount} dari ${session.totalItems} butir',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: palette.inkPrimary,
-                                ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: palette.inkPrimary),
                           ),
                         ),
                       ],
@@ -455,7 +461,9 @@ class ParentZoneScreen extends StatelessWidget {
         ),
         StatusTag(
           label: '$doneCount/$total',
-          icon: doneCount == total ? Icons.verified_outlined : Icons.flag_outlined,
+          icon: doneCount == total
+              ? Icons.verified_outlined
+              : Icons.flag_outlined,
           emphasized: doneCount == total,
         ),
       ],
@@ -596,7 +604,10 @@ class ParentZoneScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context, ChildProfile profile) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    ChildProfile profile,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

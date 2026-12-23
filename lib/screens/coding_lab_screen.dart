@@ -535,6 +535,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
       });
 
       if (nextPos == level.goal) {
+        widget.controller.reward('code');
         timer.cancel();
         setState(() {
           _isRunning = false;
@@ -577,6 +578,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
     ];
     if (optionId == puzzle.correctId) {
       setState(() {
+        widget.controller.reward('code');
         _ifElseSolved = true;
         _ifElseWrongId = null;
         _stars++;

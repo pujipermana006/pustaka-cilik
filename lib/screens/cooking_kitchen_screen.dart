@@ -280,6 +280,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
         _stage = _CookingStage.served;
         _cookSteps = _maxCookSteps;
         _dishesServed++;
+        widget.controller.reward('cook');
         _tasted = false;
         _mood = TarsiusMood.happy;
         _feedback =
@@ -367,42 +368,146 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // 4 Menu Selector Tabs
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            for (var i = 0; i < _kDishes.length; i++)
-                              SizedBox(
-                                width: constraints.maxWidth < 640
-                                    ? (constraints.maxWidth - 2 * pad - 10) / 2
-                                    : 172,
-                                child: StoryActionButton(
-                                  fullWidth: true,
-                                  label: _kDishes[i].shortLabel,
-                                  leading: Image.asset(
-                                    _kDishes[i].dishImageAsset,
-                                    width: 40,
-                                    height: 40,
-                                    fit: BoxFit.contain,
-                                  ),
-                                  variant: i == _dishIndex
-                                      ? (i == 0
-                                            ? StoryButtonVariant.coral
-                                            : i == 1
-                                            ? StoryButtonVariant.accent
-                                            : i == 2
-                                            ? StoryButtonVariant.jungle
-                                            : StoryButtonVariant.ocean)
-                                      : StoryButtonVariant.secondary,
-                                  onPressed: () => _selectDish(i),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: ColoredBox(
+                            color: palette.elevatedSurface,
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    for (int i = 0; i < 14; i++)
+                                      Expanded(
+                                        child: Container(
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: i.isEven
+                                                ? _dish.accentColor
+                                                : const Color(0xffffe5ad),
+                                            borderRadius:
+                                                const BorderRadius.vertical(
+                                                  bottom: Radius.circular(12),
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                          ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Menu hari ini',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: LayoutBuilder(
+                                    builder: (context, box) {
+                                      final columns =
+                                          box.maxWidth < 270 ||
+                                              MediaQuery.textScalerOf(
+                                                    context,
+                                                  ).scale(14) >
+                                                  18
+                                          ? 2
+                                          : 4;
+                                      return Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          for (
+                                            int i = 0;
+                                            i < _kDishes.length;
+                                            i++
+                                          )
+                                            SizedBox(
+                                              width:
+                                                  (box.maxWidth -
+                                                      (columns - 1) * 6) /
+                                                  columns,
+                                              child: Semantics(
+                                                selected: i == _dishIndex,
+                                                button: true,
+                                                child: InkWell(
+                                                  onTap: () => _selectDish(i),
+                                                  child: AnimatedContainer(
+                                                    duration:
+                                                        context.reduceMotion
+                                                        ? Duration.zero
+                                                        : const Duration(
+                                                            milliseconds: 180,
+                                                          ),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          vertical: 6,
+                                                          horizontal: 2,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: i == _dishIndex
+                                                          ? _dish.accentColor
+                                                                .withValues(
+                                                                  alpha: .20,
+                                                                )
+                                                          : palette.warmSurface,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            18,
+                                                          ),
+                                                      border: Border.all(
+                                                        width: 2,
+                                                        color: i == _dishIndex
+                                                            ? _dish.accentColor
+                                                            : Colors
+                                                                  .transparent,
+                                                      ),
+                                                    ),
+                                                    child: Column(
+                                                      children: [
+                                                        Image.asset(
+                                                          _kDishes[i]
+                                                              .dishImageAsset,
+                                                          height: isWide
+                                                              ? 78
+                                                              : 50,
+                                                          fit: BoxFit.contain,
+                                                        ),
+                                                        SizedBox(
+                                                          height:
+                                                              MediaQuery.textScalerOf(
+                                                                context,
+                                                              ).scale(36),
+                                                          child: Center(
+                                                            child: Text(
+                                                              _kDishes[i]
+                                                                  .shortLabel,
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                              style: const TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                                fontSize: 13,
+                                                                height: 1.1,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-
+                        const SizedBox(height: 12),
                         // Main Kitchen Card
                         Container(
                           padding: const EdgeInsets.all(18),
@@ -458,6 +563,28 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
                               ),
                               const SizedBox(height: 16),
 
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  for (final (idx, label) in [
+                                    'Bahan',
+                                    'Masak',
+                                    'Sajikan',
+                                  ].indexed)
+                                    StatusTag(
+                                      label: label,
+                                      icon: idx == 0
+                                          ? Icons.shopping_basket_rounded
+                                          : idx == 1
+                                          ? Icons.soup_kitchen_rounded
+                                          : Icons.dinner_dining_rounded,
+                                      emphasized: _stage.index == idx,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
                               if (isWide)
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -511,6 +638,10 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
             child: Stack(
               fit: StackFit.expand,
               children: [
+                if (_stage != _CookingStage.served)
+                  const RepaintBoundary(
+                    child: CustomPaint(painter: _KitchenWall()),
+                  ),
                 RepaintBoundary(
                   child: AnimatedBuilder(
                     animation: _stage == _CookingStage.served
@@ -725,7 +856,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Pilih Bahan Bebas (${_addedIngredients.length} dimasukkan)',
+          'Keranjang bahan · ${_addedIngredients.length}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),
@@ -960,17 +1091,6 @@ class _CookingStationPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-
-    // Cozy kitchen tile backdrop & wooden countertop
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h * 0.68),
-      Paint()..color = const Color(0xFFFFF8E8),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(0, h * 0.68, w, h * 0.32),
-      Paint()..color = const Color(0xFFE7C294),
-    );
-    canvas.drawLine(Offset(0, h * 0.68), Offset(w, h * 0.68), _stroke(2.4));
 
     // Gentle celebratory bounce when served or tasted
     final popScale = serveT > 0 && serveT < 1
@@ -1588,4 +1708,77 @@ class _CookingStationPainter extends CustomPainter {
       oldDelegate.dropT != dropT ||
       oldDelegate.cookT != cookT ||
       oldDelegate.serveT != serveT;
+}
+
+class _KitchenWall extends CustomPainter {
+  const _KitchenWall();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 400, size.height / 300);
+    final p = Paint();
+    void box(double x, double y, double w, double h, double radius, int color) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, w, h),
+          Radius.circular(radius),
+        ),
+        p..color = Color(color),
+      );
+    }
+
+    box(0, 0, 400, 300, 0, 0xfffef3de);
+    for (int i = 0; i < 9; i++) {
+      for (int j = 0; j < 6; j++) {
+        box(
+          i * 50 - 24 * (j % 2).toDouble(),
+          j * 35.0,
+          48,
+          33,
+          4,
+          j.isEven ? 0xfff0dfc1 : 0xfff5e6cc,
+        );
+      }
+    }
+    box(236, -14, 139, 108, 8, 0xffbc8050);
+    box(242, -14, 127, 102, 6, 0xffa4e1ef);
+    canvas.drawCircle(
+      const Offset(329, 32),
+      16,
+      p..color = const Color(0xffffe58d),
+    );
+    for (int i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(260.0 + i * 23, 70.0 + i % 2 * 6),
+        18,
+        p..color = Color(i.isEven ? 0xff75ba74 : 0xff559e70),
+      );
+    }
+    box(303, 0, 6, 88, 0, 0xfffbefdb);
+    box(242, 42, 127, 6, 0, 0xfffbefdb);
+    box(229, 85, 152, 12, 5, 0xff98532f);
+    box(24, 68, 142, 11, 5, 0xffad6441);
+    for (int i = 0; i < 3; i++) {
+      final x = 37.0 + 42 * i;
+      box(x, 28, 33, 40, 9, 0xfffdf8e9);
+      box(x + 3, 40, 27, 25, 6, [0xffdb7144, 0xffebb948, 0xff659f54][i]);
+      box(x + 1, 24, 31, 8, 3, 0xff845733);
+      box(x + 8, 42, 17, 12, 4, 0xffffefcf);
+    }
+    box(0, 204, 400, 96, 0, 0xffe8b078);
+    for (int i = 0; i < 4; i++) {
+      box(0, 204.0 + i * 27, 400, 3, 1, 0xffce905e);
+      for (int j = 0; j < 5; j++) {
+        box(17.0 + j * 82 + i % 2 * 23, 219.0 + i * 27, 48, 2, 1, 0xffffc990);
+      }
+    }
+    canvas.drawOval(
+      const Rect.fromLTWH(63, 228, 270, 37),
+      p..color = const Color(0x443f2712),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_KitchenWall old) => false;
 }

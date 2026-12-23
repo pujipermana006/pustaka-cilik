@@ -7,6 +7,10 @@ import 'package:flutter/rendering.dart';
 import '../models/child_profile.dart';
 import '../models/phonics_curriculum.dart';
 import '../state/app_controller.dart';
+import '../state/adventure_book.dart';
+import '../widgets/play_session.dart';
+import '../widgets/word_illustration.dart';
+import 'discovery_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/island_horizon.dart';
 import '../widgets/nusantara_map_buildings.dart';
@@ -25,6 +29,7 @@ import 'number_garden_screen.dart';
 import 'parent_zone_screen.dart';
 
 part 'adventure_map.dart';
+part 'tarsius_house.dart';
 
 enum _MobileTab { islands, smartReview }
 
@@ -45,103 +50,226 @@ class IslandMapScreen extends StatefulWidget {
 class _IslandMapScreenState extends State<IslandMapScreen> {
   _MobileTab _mobileTab = _MobileTab.islands;
 
-  void _openLesson(PhonicsLesson lesson) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => LessonPlayScreen(
-          controller: widget.controller,
-          lessonId: lesson.id,
-          title: lesson.title,
-          items: lesson.items,
+  AdventureBook get book => widget.controller.book;
+  double _zoom = 1;
+  final _mapKey = GlobalKey<_AdventureMapState>();
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _choosePlace(List<_Place> places) async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: .8,
+        child: Column(
+          children: [
+            Text('Mau ke mana?', style: Theme.of(ctx).textTheme.headlineSmall),
+            const SizedBox(height: 10),
+            Expanded(
+              child: ListView.builder(
+                itemCount: places.length,
+                itemBuilder: (ctx, i) {
+                  final place = places[i];
+                  return ListTile(
+                    leading: place.game == null
+                        ? MapBuildingArt(kind: place.buildingKind, size: 46)
+                        : WordPictureBadge(word: place.game!.word, size: 44),
+                    title: Text(place.title),
+                    trailing: Icon(
+                      place.locked
+                          ? Icons.lock_rounded
+                          : Icons.chevron_right_rounded,
+                    ),
+                    onTap: () => Navigator.pop(ctx, i),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
+    );
+    if (mounted && selected != null) {
+      await _mapKey.currentState?.visit(selected);
+    }
+  }
+
+  void _play(Widget screen, String guide, IconData icon, Color color) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlaySession(
+          controller: widget.controller,
+          guide: guide,
+          icon: icon,
+          color: color,
+          child: screen,
+        ),
+      ),
+    );
+  }
+
+  void _discover(Discovery game) {
+    if (game == Discovery.secret && book.wins < 5) {
+      final hint =
+          'Selesaikan ${5 - book.wins} tantangan lagi untuk membuka Pulau Misteri.';
+      widget.controller.speech.speak(hint);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hint)));
+      return;
+    }
+    _play(
+      DiscoveryScreen(controller: widget.controller, game: game),
+      game.guide,
+      Icons.explore_rounded,
+      context.palette.oceanBlue,
+    );
+  }
+
+  void _house() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => _House(
+        controller: widget.controller,
+        mission: () {
+          Navigator.pop(ctx);
+          final review = widget.controller.getReviewItems(widget.profile);
+          if (review.isNotEmpty) {
+            _openSmartReview(review.take(3).toList());
+          } else if (book.todayWins % 3 == 0) {
+            _openLesson(
+              widget.controller.buildNextRecommendedLesson(widget.profile),
+            );
+          } else if (book.todayWins % 3 == 1) {
+            _openAlphabetTracing();
+          } else {
+            _openNumberGarden();
+          }
+        },
+        secret: () {
+          Navigator.pop(ctx);
+          _discover(Discovery.secret);
+        },
+      ),
+    );
+  }
+
+  void _openLesson(PhonicsLesson lesson) {
+    _play(
+      LessonPlayScreen(
+        controller: widget.controller,
+        lessonId: lesson.id,
+        title: lesson.title,
+        items: lesson.items,
+      ),
+      'Dengar dan ikuti bunyinya. Ketuk Bantu aku kalau kamu butuh petunjuk.',
+      Icons.menu_book_rounded,
+      context.palette.junglePrimary,
     );
   }
 
   void _openSmartReview(List<PhonicsItem> reviewItems) {
     if (reviewItems.isEmpty) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => LessonPlayScreen(
-          controller: widget.controller,
-          lessonId: 'smart_review',
-          title: 'Dermaga Ulang Pintar',
-          items: reviewItems,
-          isSmartReview: true,
-        ),
+    _play(
+      LessonPlayScreen(
+        controller: widget.controller,
+        lessonId: 'smart_review',
+        title: 'Dermaga Ulang Pintar',
+        items: reviewItems,
+        isSmartReview: true,
       ),
+      'Yuk, ulangi bunyi yang sudah kita pelajari.',
+      Icons.sailing_rounded,
+      context.palette.oceanBlue,
     );
   }
 
   void _openHijaiyahPlayground() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => HijaiyahPlaygroundScreen(controller: widget.controller),
-      ),
+    _play(
+      HijaiyahPlaygroundScreen(controller: widget.controller),
+      'Pilih huruf, dengar bunyinya, lalu coba tulis.',
+      Icons.auto_awesome_rounded,
+      context.palette.berryPurple,
     );
   }
 
   void _openMatchingPlayground() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MatchingPlaygroundScreen(controller: widget.controller),
-      ),
+    _play(
+      MatchingPlaygroundScreen(controller: widget.controller),
+      'Pilih dua gambar yang berpasangan atau ikuti contoh.',
+      Icons.extension_rounded,
+      context.palette.oceanBlue,
     );
   }
 
   void _openAlphabetTracing() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AlphabetTracingScreen(controller: widget.controller),
-      ),
+    _play(
+      AlphabetTracingScreen(controller: widget.controller),
+      'Mulai dari angka satu. Tarik garis mengikuti panah.',
+      Icons.edit_rounded,
+      context.palette.oceanBlue,
     );
   }
 
   void _openNumberGarden() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => NumberGardenScreen(controller: widget.controller),
-      ),
+    _play(
+      NumberGardenScreen(controller: widget.controller),
+      'Pilih angka lalu ikuti arah panah atau hitung bendanya.',
+      Icons.looks_one_rounded,
+      context.palette.junglePrimary,
     );
   }
 
   void _openColoringStudio() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ColoringStudioScreen(controller: widget.controller),
-      ),
+    _play(
+      ColoringStudioScreen(controller: widget.controller),
+      'Pilih warna lalu sentuh bagian gambar yang ingin diwarnai.',
+      Icons.palette_rounded,
+      context.palette.berryPurple,
     );
   }
 
   void _openMemoryMatch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MemoryMatchScreen(controller: widget.controller),
-      ),
+    _play(
+      MemoryMatchScreen(controller: widget.controller),
+      'Buka dua kartu. Cari pasangan yang sama.',
+      Icons.grid_view_rounded,
+      context.palette.oceanBlue,
     );
   }
 
   void _openCookingKitchen() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CookingKitchenScreen(controller: widget.controller),
-      ),
+    _play(
+      CookingKitchenScreen(controller: widget.controller),
+      'Pilih hidangan. Ketuk bahan, aduk empat kali, lalu cicipi.',
+      Icons.restaurant_rounded,
+      context.palette.terracottaSecondary,
     );
   }
 
   void _openHomeAppliances() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => HomeAppliancesScreen(controller: widget.controller),
-      ),
+    _play(
+      HomeAppliancesScreen(controller: widget.controller),
+      'Pilih alat dan cari tombol untuk menyalakannya.',
+      Icons.lightbulb_rounded,
+      context.palette.mangoAccent,
     );
   }
 
   void _openCodingLab() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CodingLabScreen(controller: widget.controller),
-      ),
+    _play(
+      CodingLabScreen(controller: widget.controller),
+      'Susun panah agar Tarsius sampai di bintang. Ketuk jalankan.',
+      Icons.code_rounded,
+      context.palette.berryPurple,
     );
   }
 
@@ -258,6 +386,7 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
                 : null,
             body: SafeArea(
               child: SingleChildScrollView(
+                controller: _scroll,
                 padding: EdgeInsets.fromLTRB(
                   isPhone ? 14 : 28,
                   10,
@@ -415,7 +544,21 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
                   icon: Icons.explore_outlined,
                   activeIcon: Icons.explore_rounded,
                   isActive: _mobileTab == _MobileTab.islands,
-                  onTap: () => setState(() => _mobileTab = _MobileTab.islands),
+                  onTap: () {
+                    if (_mobileTab == _MobileTab.islands &&
+                        _scroll.hasClients) {
+                      if (context.reduceMotion) {
+                        _scroll.jumpTo(0);
+                      } else {
+                        _scroll.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeOut,
+                        );
+                      }
+                    }
+                    setState(() => _mobileTab = _MobileTab.islands);
+                  },
                 ),
               ),
               const SizedBox(width: 8),
@@ -562,11 +705,7 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
       ),
     ];
 
-    final active = NusantaraCurriculum.islands.indexWhere(
-      (island) => island.id == nextLesson.islandId,
-    );
     final wide = maxWidth >= 700;
-    final finished = profile.completedLessonIds.contains(nextLesson.id);
     final start = StoryActionButton(
       label: nextLesson.ctaLabel,
       icon: Icons.play_arrow_rounded,
@@ -574,108 +713,178 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
       fullWidth: !wide,
       onPressed: () => _openLesson(nextLesson),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-          child: CustomPaint(
-            painter: IslandHorizon(widget.controller.isDarkMode),
-            child: Padding(
-              padding: EdgeInsets.all(wide ? 26 : 16),
-              child: Column(
-                children: [
-                  Row(
+    return ListenableBuilder(
+      listenable: book,
+      builder: (context, _) {
+        final places = [
+          ...landmarks,
+          for (final game in Discovery.values)
+            _Place(
+              buildingKind: MapBuildingKind.wordLibraryHut,
+              game: game,
+              title: game.title,
+              accentColor: game.index.isEven
+                  ? palette.oceanBlue
+                  : palette.berryPurple,
+              onTap: () => _discover(game),
+              locked: game == Discovery.secret && book.wins < 5,
+            ),
+          _Place(
+            buildingKind: MapBuildingKind.soundTreehouse,
+            title: 'Pulang ke Rumah',
+            accentColor: palette.junglePrimary,
+            onTap: _house,
+          ),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: CustomPaint(
+                painter: IslandHorizon(widget.controller.isDarkMode),
+                child: Padding(
+                  padding: EdgeInsets.all(wide ? 22 : 12),
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      InkWell(
+                        onTap: _house,
+                        child: Row(
                           children: [
-                            Text(
-                              finished
-                                  ? 'Main lagi'
-                                  : 'Petualanganmu  •  ${nextLesson.orderLabel}',
-                              style: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(color: const Color(0xffffe29a)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Rumah Tarsius',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                  ),
+                                  Text(
+                                    '${book.coins} koin   •   ${math.min(3, book.todayWins)}/3 misi',
+                                    style: const TextStyle(
+                                      color: Color(0xffffe9ae),
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                    ),
+                                    onPressed: _house,
+                                    icon: Icon(
+                                      book.chestReady
+                                          ? Icons.redeem_rounded
+                                          : Icons.home_rounded,
+                                    ),
+                                    label: Text(
+                                      book.chestReady
+                                          ? 'Buka peti'
+                                          : 'Masuk rumah',
+                                    ),
+                                  ),
+                                  if (wide) start,
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              nextLesson.title,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(color: Colors.white, height: 1.12),
+                            _HouseArt(
+                              book: book,
+                              width: wide ? 270 : math.min(142, maxWidth * .36),
                             ),
-                            if (wide) ...[const SizedBox(height: 18), start],
                           ],
                         ),
                       ),
-                      SizedBox(
-                        width: wide
-                            ? 264
-                            : maxWidth < 370
-                            ? 112
-                            : 144,
-                        child: Stack(
-                          alignment: Alignment.bottomLeft,
-                          children: [
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: MapBuildingArt(
-                                kind: landmarks[active].buildingKind,
-                                size: wide ? 176 : 104,
-                              ),
-                            ),
-                            TarsiusMascot(
-                              size: wide ? 110 : 64,
-                              mood: TarsiusMood.speaking,
-                              semanticLabel: 'Dengar petunjuk Tarsius',
-                              onTap: () => widget.controller.speech.speak(
-                                'Ketuk tombol kuning untuk mulai. ${nextLesson.subtitle}',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      if (!wide) ...[const SizedBox(height: 6), start],
                     ],
                   ),
-                  if (!wide) ...[const SizedBox(height: 14), start],
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Icon(Icons.explore_rounded, color: palette.junglePrimary, size: 32),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Peta Petualangan',
-                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
               ),
             ),
-            IconButton(
-              tooltip: 'Dengar cara bermain',
-              onPressed: () => widget.controller.speech.speak(
-                'Pilih gambar tempat yang ingin kamu kunjungi. Tarsius akan berjalan ke sana!',
-              ),
-              icon: const Icon(Icons.volume_up_rounded),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Icon(
+                  Icons.explore_rounded,
+                  color: palette.junglePrimary,
+                  size: 32,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Peta Petualangan',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Dengar cara bermain',
+                  onPressed: () => widget.controller.speech.speak(
+                    'Pilih gambar tempat yang ingin kamu kunjungi. Tarsius akan berjalan ke sana!',
+                  ),
+                  icon: const Icon(Icons.volume_up_rounded),
+                ),
+              ],
             ),
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _choosePlace(places),
+                      icon: const Icon(Icons.list_alt_rounded),
+                      label: const Text('Pilih tujuan'),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Perkecil peta',
+                  onPressed: _zoom <= 1
+                      ? null
+                      : () => setState(() => _zoom -= .25),
+                  icon: const Icon(Icons.zoom_out_rounded),
+                ),
+                Text('${(_zoom * 100).round()}%'),
+                IconButton(
+                  tooltip: 'Perbesar peta',
+                  onPressed: _zoom >= 2
+                      ? null
+                      : () => setState(() => _zoom += .25),
+                  icon: const Icon(Icons.zoom_in_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (ctx, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: box.maxWidth * _zoom,
+                  child: _AdventureMap(
+                    key: _mapKey,
+                    places: places,
+                    book: book,
+                    zoom: _zoom,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            // Anchored Smart Review Boat Dock
+            _buildSmartReviewBoatCard(context, palette, reviewItems),
           ],
-        ),
-        Text(
-          'Ketuk tujuanmu, lalu ikuti Tarsius!',
-          style: Theme.of(context).textTheme.bodyLarge,
-        ),
-        const SizedBox(height: 12),
-        _AdventureMap(key: ValueKey(profile.id), places: landmarks),
-        const SizedBox(height: 24),
-        // Anchored Smart Review Boat Dock
-        _buildSmartReviewBoatCard(context, palette, reviewItems),
-      ],
+        );
+      },
     );
   }
 

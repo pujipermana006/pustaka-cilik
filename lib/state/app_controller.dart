@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/child_profile.dart';
 import '../models/phonics_curriculum.dart';
 import '../services/speech_service.dart';
+import 'adventure_book.dart';
 
 enum StorageStatus { loading, ready, error }
 
@@ -18,6 +19,13 @@ class AppController extends ChangeNotifier {
   final SpeechService speech;
   final SharedPreferences? injectedPrefs;
   SharedPreferences? _prefs;
+
+  final _books = <String, AdventureBook>{};
+  AdventureBook bookFor(String id) =>
+      _books.putIfAbsent(id, () => AdventureBook(id, _prefs));
+  AdventureBook get book => bookFor(_activeProfileId ?? 'guest');
+  Future<void> reward(String activity, {String? skill}) =>
+      book.finish(activity, skill: skill);
 
   StorageStatus _status = StorageStatus.loading;
   String? _errorMessage;
@@ -154,6 +162,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> deleteProfile(String profileId) async {
+    final removed = bookFor(profileId);
+    _books.remove(profileId);
+    await _prefs?.remove(removed.key);
     _profiles = _profiles.where((p) => p.id != profileId).toList();
     if (_activeProfileId == profileId) {
       _activeProfileId = _profiles.isNotEmpty ? _profiles.first.id : null;
@@ -163,6 +174,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> resetProfileProgress(String profileId) async {
+    await bookFor(profileId).reset();
     _profiles = _profiles.map((profile) {
       if (profile.id != profileId) return profile;
       return profile.copyWith(
@@ -186,6 +198,10 @@ class AppController extends ChangeNotifier {
     final current = activeProfile;
     if (current == null) return;
 
+    final rewardSave = reward(
+      isSmartReview ? "review" : "reading",
+      skill: "baca",
+    );
     final updatedCompleted = Set<String>.from(current.completedLessonIds);
     if (!isSmartReview && lessonId.isNotEmpty) {
       updatedCompleted.add(lessonId);
@@ -232,7 +248,7 @@ class AppController extends ChangeNotifier {
         .map((p) => p.id == updatedProfile.id ? updatedProfile : p)
         .toList();
     notifyListeners();
-    await _persistProfiles();
+    await Future.wait([rewardSave, _persistProfiles()]);
   }
 
   PhonicsLesson buildNextRecommendedLesson(ChildProfile profile) {

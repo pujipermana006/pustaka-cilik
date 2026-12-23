@@ -134,6 +134,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
       setState(() {
         _quizPickedId = picked.id;
         _quizCorrect = true;
+        widget.controller.reward('hijaiyah');
         _quizStars += 1;
         _mood = TarsiusMood.happy;
         _quizFeedback =

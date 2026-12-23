@@ -225,15 +225,30 @@ class StoryModes extends StatelessWidget {
               : palette.inkPrimary,
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: selected ? palette.jungleShadow : palette.controlBorder,
+              width: 1.6,
+            ),
           ),
-          elevation: 0,
+          elevation: selected ? 2 : 0,
         ),
         onPressed: choice.onPressed,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(choice.icon, size: 22),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? palette.mangoAccent : palette.warmSurface,
+              ),
+              child: Icon(
+                choice.icon,
+                size: 22,
+                color: selected ? palette.onMangoAccent : palette.junglePrimary,
+              ),
+            ),
             const SizedBox(height: 3),
             ConstrainedBox(
               constraints: BoxConstraints(

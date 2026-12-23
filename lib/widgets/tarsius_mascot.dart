@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-enum TarsiusMood { calm, speaking, happy }
+enum TarsiusMood { calm, speaking, happy, curious, thinking }
 
 class TarsiusMascot extends StatefulWidget {
   const TarsiusMascot({
@@ -73,11 +73,18 @@ class _TarsiusMascotState extends State<TarsiusMascot>
   Widget build(BuildContext context) {
     final reduce = context.reduceMotion;
 
+    final curious = widget.mood == TarsiusMood.curious;
+    final thinking = widget.mood == TarsiusMood.thinking;
+    final pose = curious
+        ? TarsiusMood.speaking
+        : thinking
+        ? TarsiusMood.calm
+        : widget.mood;
     Widget art = RepaintBoundary(
       child: AnimatedBuilder(
         animation: _controller,
         child: Image.asset(
-          'assets/images/story/${widget.mood.name}.webp',
+          'assets/images/story/${pose.name}.webp',
           width: widget.size,
           height: widget.size,
           fit: BoxFit.contain,
@@ -95,6 +102,34 @@ class _TarsiusMascotState extends State<TarsiusMascot>
       ),
     );
 
+    if (curious || thinking) {
+      art = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Transform.rotate(angle: curious ? 0.10 : -0.10, child: art),
+          Positioned(
+            top: -3,
+            right: -2,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.palette.mangoAccent,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Icon(
+                  curious
+                      ? Icons.question_mark_rounded
+                      : Icons.lightbulb_rounded,
+                  color: context.palette.onMangoAccent,
+                  size: widget.size * .24,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     if (widget.onTap != null) {
       art = GestureDetector(
         onTap: () {

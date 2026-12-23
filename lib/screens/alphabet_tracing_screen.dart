@@ -221,6 +221,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
         _isTouchingCanvas = false;
         _livePointerPos.value = null;
         _letterCompleted = true;
+        widget.controller.reward('write', skill: 'tulis');
         _tracedLetterKeys.add(_letter.key);
         _mood = TarsiusMood.happy;
         _statusMessage =

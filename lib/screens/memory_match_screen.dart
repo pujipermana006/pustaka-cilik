@@ -125,6 +125,10 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   @override
   void initState() {
     super.initState();
+    _level =
+        _MemoryLevel.values[widget.controller.book
+            .done('memory')
+            .clamp(0, _MemoryLevel.values.length - 1)];
     _startNewRound(speakIntro: false);
   }
 
@@ -232,6 +236,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       });
 
       if (_isRoundComplete) {
+        widget.controller.reward('memory');
         widget.controller.speech.playClip(
           'sfx_lesson_done',
           'Hore! Semua pasangan kartu sudah ditemukan! Kamu hebat sekali!',
@@ -514,7 +519,9 @@ class _MemoryCardWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: context.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
             curve: Curves.easeOutBack,
             decoration: BoxDecoration(
               color: showFront
@@ -522,6 +529,13 @@ class _MemoryCardWidget extends StatelessWidget {
                         ? spec.color.withValues(alpha: 0.16)
                         : Colors.white)
                   : palette.oceanBlue,
+              gradient: showFront
+                  ? null
+                  : const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xff258ba1), Color(0xff24537f)],
+                    ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: tile.isMatched
@@ -609,7 +623,7 @@ class _MemoryCardWidget extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.question_mark_rounded,
+                        Icons.explore_rounded,
                         color: Colors.white,
                         size: 28,
                       ),
