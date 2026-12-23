@@ -199,7 +199,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Pondok Cerita Kata'));
       await tester.tap(find.text('Pondok Cerita Kata'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Buka Pos 3.1'));
       await tester.tap(find.text('Buka Pos 3.1'));
@@ -285,7 +285,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Taman Hijaiyah'));
       await tester.tap(find.text('Taman Hijaiyah'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Taman Hijaiyah'), findsWidgets);
       expect(find.text('Sentuh & Dengar'), findsOneWidget);
@@ -334,7 +334,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Cocokkan Gambar'));
       await tester.tap(find.text('Cocokkan Gambar'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Lembar Cocokkan & STEM'), findsWidgets);
       expect(find.text('Lengkapi Sebelah Badan'), findsOneWidget);
@@ -405,7 +405,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Menulis Huruf'));
       await tester.tap(find.text('Menulis Huruf'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Menulis Huruf'), findsWidgets);
       expect(find.text('Huruf A untuk Apel'), findsOneWidget);
@@ -443,7 +443,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Kebun Angka'));
       await tester.tap(find.text('Kebun Angka'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Kebun Angka 0-10'), findsWidgets);
       expect(find.text('Angka 1 (Satu)'), findsOneWidget);
@@ -495,7 +495,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Sanggar Mewarnai'));
       await tester.tap(find.text('Sanggar Mewarnai'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
       expect(find.text('Sanggar Mewarnai'), findsWidgets);
       expect(find.text('0/14 Bagian'), findsOneWidget);
 
@@ -547,7 +547,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Sanggar Mewarnai'));
       await tester.tap(find.text('Sanggar Mewarnai'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       // Contoh Warna preview is always visible directly without toggling a button
       expect(find.byKey(const ValueKey('coloring-example-preview')), findsOneWidget);
@@ -618,7 +618,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Kartu Memori'));
       await tester.tap(find.text('Kartu Memori'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Rumah Kartu Memori'), findsWidgets);
       expect(find.text('0/3 Pasang'), findsOneWidget);
@@ -670,7 +670,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Dapur Cilik'));
       await tester.tap(find.text('Dapur Cilik'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Dapur Cilik'), findsWidgets);
       expect(find.text('Nasi Goreng Ceria'), findsOneWidget);
@@ -737,7 +737,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Rumah Pintar'));
       await tester.tap(find.text('Rumah Pintar'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Rumah Pintar'), findsWidgets);
       expect(find.text('Status: MATI'), findsOneWidget);
@@ -802,7 +802,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Lab Koding'));
       await tester.tap(find.text('Lab Koding'));
-      await pumpFrame(tester);
+      await tester.pumpAndSettle();
 
       expect(find.text('Lab Koding Cilik'), findsWidgets);
       expect(find.text('Level 1: Jalan Lurus'), findsOneWidget);

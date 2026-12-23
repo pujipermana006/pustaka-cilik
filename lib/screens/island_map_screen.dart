@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models/child_profile.dart';
 import '../models/phonics_curriculum.dart';
@@ -19,6 +23,8 @@ import 'matching_playground_screen.dart';
 import 'memory_match_screen.dart';
 import 'number_garden_screen.dart';
 import 'parent_zone_screen.dart';
+
+part 'adventure_map.dart';
 
 enum _MobileTab { islands, smartReview }
 
@@ -467,7 +473,7 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         .length;
 
     final landmarks = [
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.soundTreehouse,
         title: 'Rumah Bunyi Rimba',
         progress: (doneFor(pulau1), pulau1.lessons.length),
@@ -478,7 +484,7 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         onTap: () =>
             _openIslandPosSheet(pulau1, MapBuildingKind.soundTreehouse),
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.syllableLighthouse,
         title: 'Menara Suku Kata',
         progress: (doneFor(pulau2), pulau2.lessons.length),
@@ -489,7 +495,7 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         onTap: () =>
             _openIslandPosSheet(pulau2, MapBuildingKind.syllableLighthouse),
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.wordLibraryHut,
         title: 'Pondok Cerita Kata',
         progress: (doneFor(pulau3), pulau3.lessons.length),
@@ -500,55 +506,55 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
         onTap: () =>
             _openIslandPosSheet(pulau3, MapBuildingKind.wordLibraryHut),
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.alphabetStudio,
         title: 'Menulis Huruf',
         accentColor: palette.oceanBlue,
         onTap: _openAlphabetTracing,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.hijaiyahDome,
         title: 'Taman Hijaiyah',
         accentColor: palette.berryPurple,
         onTap: _openHijaiyahPlayground,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.stemWorkshop,
         title: 'Cocokkan Gambar',
         accentColor: palette.coralRed,
         onTap: _openMatchingPlayground,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.numberGarden,
         title: 'Kebun Angka',
         accentColor: palette.junglePrimary,
         onTap: _openNumberGarden,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.coloringStudio,
         title: 'Sanggar Mewarnai',
         accentColor: palette.berryPurple,
         onTap: _openColoringStudio,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.memoryHouse,
         title: 'Kartu Memori',
         accentColor: palette.oceanBlue,
         onTap: _openMemoryMatch,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.cookingKitchen,
         title: 'Dapur Cilik',
         accentColor: palette.terracottaSecondary,
         onTap: _openCookingKitchen,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.smartHome,
         title: 'Rumah Pintar',
         accentColor: palette.mangoAccent,
         onTap: _openHomeAppliances,
       ),
-      _MapLandmarkCard(
+      _Place(
         buildingKind: MapBuildingKind.codingLab,
         title: 'Lab Koding',
         accentColor: palette.berryPurple,
@@ -637,51 +643,35 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
             ),
           ),
         ),
-        for (final section in [
-          ('Pulau membaca', landmarks.take(3), false),
-          ('Ayo bermain', landmarks.skip(3), true),
-        ]) ...[
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Icon(
-                section.$3 ? Icons.toys_rounded : Icons.explore_rounded,
-                color: section.$3 ? palette.berryPurple : palette.junglePrimary,
-                size: 30,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    section.$1,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Icon(Icons.explore_rounded, color: palette.junglePrimary, size: 32),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Peta Petualangan',
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, box) {
-              final columns = box.maxWidth >= (section.$3 ? 820 : 580)
-                  ? 3
-                  : section.$3 && box.maxWidth >= 292
-                  ? 2
-                  : 1;
-              final gap = maxWidth < 640 ? 12.0 : 18.0;
-              final width = (box.maxWidth - (columns - 1) * gap) / columns;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final card in section.$2)
-                    SizedBox(width: width, child: card),
-                ],
-              );
-            },
-          ),
-        ],
+            ),
+            IconButton(
+              tooltip: 'Dengar cara bermain',
+              onPressed: () => widget.controller.speech.speak(
+                'Pilih gambar tempat yang ingin kamu kunjungi. Tarsius akan berjalan ke sana!',
+              ),
+              icon: const Icon(Icons.volume_up_rounded),
+            ),
+          ],
+        ),
+        Text(
+          'Ketuk tujuanmu, lalu ikuti Tarsius!',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 12),
+        _AdventureMap(key: ValueKey(profile.id), places: landmarks),
         const SizedBox(height: 24),
         // Anchored Smart Review Boat Dock
         _buildSmartReviewBoatCard(context, palette, reviewItems),
@@ -762,157 +752,6 @@ class _IslandMapScreenState extends State<IslandMapScreen> {
   }
 }
 
-class _MapLandmarkCard extends StatelessWidget {
-  const _MapLandmarkCard({
-    required this.buildingKind,
-    required this.title,
-    this.progress,
-    this.recommended = false,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  final MapBuildingKind buildingKind;
-  final String title;
-  final (int, int)? progress;
-  final bool recommended;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final radius = BorderRadius.circular(24);
-    final tint = Color.alphaBlend(
-      accentColor.withValues(alpha: .14),
-      palette.elevatedSurface,
-    );
-    return _PressCard(
-      builder: (highlight) => Material(
-        color: palette.elevatedSurface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: recommended
-                ? palette.mangoShadow
-                : palette.controlBorder.withValues(alpha: .48),
-            width: recommended ? 2.5 : 1,
-          ),
-        ),
-        elevation: 3,
-        shadowColor: palette.jungleShadow.withValues(alpha: .32),
-        child: InkWell(
-          onTap: onTap,
-          onHighlightChanged: highlight,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final horizontal =
-                  progress != null &&
-                  box.maxWidth >= 258 &&
-                  MediaQuery.sizeOf(context).width < 636;
-              final art = Ink(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [tint, palette.elevatedSurface],
-                  ),
-                ),
-                child: Center(
-                  child: MapBuildingArt(
-                    kind: buildingKind,
-                    size: horizontal
-                        ? 86
-                        : box.maxWidth < 190
-                        ? 104
-                        : 134,
-                  ),
-                ),
-              );
-              final (done, total) = progress ?? (0, 0);
-              final caption = Padding(
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 14),
-                child: Column(
-                  crossAxisAlignment: horizontal
-                      ? CrossAxisAlignment.start
-                      : CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      textAlign: horizontal
-                          ? TextAlign.start
-                          : TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: box.maxWidth < 190 ? 16 : 18,
-                      ),
-                    ),
-                    if (progress != null) ...[
-                      const SizedBox(height: 6),
-                      Semantics(
-                        label: '$done dari $total pos selesai',
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            for (int i = 0; i < total; i++)
-                              Icon(
-                                i < done
-                                    ? Icons.star_rounded
-                                    : Icons.star_outline_rounded,
-                                color: i < done
-                                    ? palette.mangoShadow
-                                    : palette.inkSecondary,
-                                size: 22,
-                              ),
-                            if (recommended)
-                              Text(
-                                '  Lanjut',
-                                style: Theme.of(context).textTheme.labelLarge,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-              return horizontal
-                  ? Row(
-                      children: [
-                        SizedBox(width: 100, child: art),
-                        Expanded(child: caption),
-                        Icon(Icons.chevron_right_rounded, color: accentColor),
-                        const SizedBox(width: 8),
-                      ],
-                    )
-                  : Column(children: [art, caption]);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PressCard extends StatefulWidget {
-  const _PressCard({required this.builder});
-  final Widget Function(ValueChanged<bool>) builder;
-  @override
-  State<_PressCard> createState() => _PressCardState();
-}
-
-class _PressCardState extends State<_PressCard> {
-  bool pressed = false;
-  @override
-  Widget build(BuildContext context) => AnimatedScale(
-    duration: context.reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 120),
-    scale: pressed && !context.reduceMotion ? 0.96 : 1,
-    child: widget.builder((value) => setState(() => pressed = value)),
-  );
-}
-
 class _SheetLessonTile extends StatelessWidget {
   const _SheetLessonTile({
     required this.lesson,
@@ -942,42 +781,56 @@ class _SheetLessonTile extends StatelessWidget {
           width: 2.2,
         ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StatusTag(
-                  label: lesson.orderLabel,
-                  icon: isCompleted
-                      ? Icons.star_rounded
-                      : Icons.auto_stories_rounded,
-                  emphasized: isCompleted,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  lesson.title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  lesson.items.map((e) => e.display).join(' • '),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          StoryActionButton(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final stacked =
+              box.maxWidth < 450 ||
+              MediaQuery.textScalerOf(context).scale(16) > 20;
+          final details = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusTag(
+                label: lesson.orderLabel,
+                icon: isCompleted
+                    ? Icons.star_rounded
+                    : Icons.auto_stories_rounded,
+                emphasized: isCompleted,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                lesson.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                lesson.items.map((e) => e.display).join(' • '),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          );
+          final button = StoryActionButton(
             label: isCompleted ? 'Main Lagi' : 'Buka ${lesson.orderLabel}',
             icon: Icons.play_arrow_rounded,
             variant: isCompleted
                 ? StoryButtonVariant.secondary
                 : StoryButtonVariant.accent,
             onPressed: onPlay,
-          ),
-        ],
+            fullWidth: stacked,
+          );
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [details, const SizedBox(height: 12), button],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: details),
+              const SizedBox(width: 12),
+              Flexible(child: button),
+            ],
+          );
+        },
       ),
     );
   }
