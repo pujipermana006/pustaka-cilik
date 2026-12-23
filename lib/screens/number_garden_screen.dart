@@ -1,28 +1,20 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../models/alphabet_strokes.dart';
 import '../models/number_curriculum.dart';
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import '../widgets/worksheet_art.dart';
 
-enum _NumberTab {
-  trace,
-  count,
-  compare,
-  mathOps,
-}
+enum _NumberTab { trace, count, compare, mathOps }
 
 class NumberGardenScreen extends StatefulWidget {
-  const NumberGardenScreen({
-    super.key,
-    required this.controller,
-  });
+  const NumberGardenScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -33,7 +25,7 @@ class NumberGardenScreen extends StatefulWidget {
 class _NumberGardenScreenState extends State<NumberGardenScreen>
     with SingleTickerProviderStateMixin {
   _NumberTab _tab = _NumberTab.trace;
-  Timer? _autoNextTimer;
+  ForegroundTimer? _autoNextTimer;
   TarsiusMood _mood = TarsiusMood.happy;
 
   // Tab 1: Guided Node Number Tracing (0..9)
@@ -44,7 +36,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
   bool _isDraggingActiveStroke = false;
   bool _isTouchingCanvas = false;
   bool _numberCompleted = false;
-  Offset? _livePointerPos;
+  final _livePointerPos = ValueNotifier<Offset?>(null);
   final Set<int> _tracedNumbers = <int>{};
   String? _traceStatus;
 
@@ -92,9 +84,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
 
   List<VisualMathRound> get _filteredMathRounds {
     if (_mathFilter == null) return NumberCatalog.mathRounds;
-    return NumberCatalog.mathRounds
-        .where((r) => r.op == _mathFilter)
-        .toList();
+    return NumberCatalog.mathRounds.where((r) => r.op == _mathFilter).toList();
   }
 
   VisualMathRound get _currentMathRound {
@@ -138,14 +128,15 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
   @override
   void initState() {
     super.initState();
-    _demoController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          setState(() => _showingDemo = false);
-        }
-      });
+    _demoController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1400),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() => _showingDemo = false);
+          }
+        });
     // Speak immediately inside the navigation tap gesture so mobile Web audio plays reliably.
     widget.controller.speech.playNumber(
       'num_${_traceItem.value}',
@@ -156,6 +147,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
   @override
   void dispose() {
     _autoNextTimer?.cancel();
+    _livePointerPos.dispose();
     _demoController.dispose();
     super.dispose();
   }
@@ -178,7 +170,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
       _isDraggingActiveStroke = false;
       _isTouchingCanvas = false;
       _numberCompleted = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
       _showingDemo = false;
       _traceStatus = null;
       _mood = TarsiusMood.happy;
@@ -195,7 +187,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
       _isDraggingActiveStroke = false;
       _isTouchingCanvas = false;
       _numberCompleted = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
       _showingDemo = false;
       _traceStatus = null;
       _mood = TarsiusMood.calm;
@@ -209,22 +201,29 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
   }
 
   List<Offset> _scaledStroke(List<Offset> pts, Size size) {
-    return pts.map((p) => Offset(p.dx * size.width, p.dy * size.height)).toList();
+    return pts
+        .map((p) => Offset(p.dx * size.width, p.dy * size.height))
+        .toList();
   }
 
   void _handlePointerDown(Offset localPos, Size canvasSize) {
     if (_numberCompleted) return;
-    final stroke =
-        _scaledStroke(_traceItem.guide.strokes[_activeStrokeIndex], canvasSize);
+    final stroke = _scaledStroke(
+      _traceItem.guide.strokes[_activeStrokeIndex],
+      canvasSize,
+    );
     final nextIndex = _reachedNodeIndex + 1;
 
+    _demoController.stop();
     setState(() {
       _isTouchingCanvas = true;
       _showingDemo = false;
     });
 
     final targetNode = stroke[nextIndex.clamp(0, stroke.length - 1)];
-    final resumeNode = _reachedNodeIndex >= 0 ? stroke[_reachedNodeIndex] : null;
+    final resumeNode = _reachedNodeIndex >= 0
+        ? stroke[_reachedNodeIndex]
+        : null;
 
     if ((localPos - targetNode).distance <= 64) {
       if (nextIndex == stroke.length - 1) {
@@ -233,14 +232,14 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         setState(() {
           _isDraggingActiveStroke = true;
           _reachedNodeIndex = nextIndex;
-          _livePointerPos = localPos;
+          _livePointerPos.value = localPos;
           _traceStatus = null;
         });
       }
     } else if (resumeNode != null && (localPos - resumeNode).distance <= 64) {
       setState(() {
         _isDraggingActiveStroke = true;
-        _livePointerPos = localPos;
+        _livePointerPos.value = localPos;
         _traceStatus = null;
       });
     } else {
@@ -254,20 +253,20 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
 
   void _handlePointerMove(Offset localPos, Size canvasSize) {
     if (!_isDraggingActiveStroke || _numberCompleted) return;
-    final stroke =
-        _scaledStroke(_traceItem.guide.strokes[_activeStrokeIndex], canvasSize);
-    final nextIdx = _reachedNodeIndex + 1;
-
-    setState(() => _livePointerPos = localPos);
-
-    if (nextIdx < stroke.length) {
-      if ((localPos - stroke[nextIdx]).distance <= 58) {
-        if (nextIdx == stroke.length - 1) {
-          _completeCurrentStroke();
-        } else {
-          setState(() => _reachedNodeIndex = nextIdx);
-        }
-      }
+    _livePointerPos.value = localPos;
+    final stroke = _traceItem.guide.strokes[_activeStrokeIndex];
+    final next = _reachedNodeIndex + 1;
+    if (next >= stroke.length) return;
+    final point = stroke[next];
+    final target = Offset(
+      point.dx * canvasSize.width,
+      point.dy * canvasSize.height,
+    );
+    if ((localPos - target).distanceSquared > 58 * 58) return;
+    if (next == stroke.length - 1) {
+      _completeCurrentStroke();
+    } else {
+      setState(() => _reachedNodeIndex = next);
     }
   }
 
@@ -276,7 +275,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
     setState(() {
       _isTouchingCanvas = false;
       _isDraggingActiveStroke = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
     });
   }
 
@@ -287,7 +286,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         _activeStrokeIndex += 1;
         _reachedNodeIndex = -1;
         _isDraggingActiveStroke = false;
-        _livePointerPos = null;
+        _livePointerPos.value = null;
         _mood = TarsiusMood.happy;
         _traceStatus =
             'Bagus! Lanjut Goresan ${_activeStrokeIndex + 1} dari $total.';
@@ -298,7 +297,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         _reachedNodeIndex = -1;
         _isDraggingActiveStroke = false;
         _isTouchingCanvas = false;
-        _livePointerPos = null;
+        _livePointerPos.value = null;
         _numberCompleted = true;
         _tracedNumbers.add(_traceItem.value);
         _mood = TarsiusMood.happy;
@@ -310,7 +309,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(const Duration(milliseconds: 1950), () {
+      _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1950), () {
         if (mounted && _numberCompleted && _tab == _NumberTab.trace) {
           final next =
               (_selectedNumIndex + 1) % NumberCatalog.traceNumbers.length;
@@ -344,7 +343,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(const Duration(milliseconds: 1850), () {
+      _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
         if (mounted && _countAnsweredCorrect && _tab == _NumberTab.count) {
           _nextCountRound();
         }
@@ -408,10 +407,8 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(const Duration(milliseconds: 1850), () {
-        if (mounted &&
-            _compareAnsweredCorrect &&
-            _tab == _NumberTab.compare) {
+      _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
+        if (mounted && _compareAnsweredCorrect && _tab == _NumberTab.compare) {
           _nextCompareRound();
         }
       });
@@ -471,7 +468,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(const Duration(milliseconds: 1850), () {
+      _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
         if (mounted && _mathAnsweredCorrect && _tab == _NumberTab.mathOps) {
           _nextMathRound();
         }
@@ -557,14 +554,22 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                         _buildTabSwitcher(),
                         const SizedBox(height: 18),
                         switch (_tab) {
-                          _NumberTab.trace =>
-                            _buildTraceSection(context, palette),
-                          _NumberTab.count =>
-                            _buildCountSection(context, palette),
-                          _NumberTab.compare =>
-                            _buildCompareSection(context, palette),
-                          _NumberTab.mathOps =>
-                            _buildMathSection(context, palette),
+                          _NumberTab.trace => _buildTraceSection(
+                            context,
+                            palette,
+                          ),
+                          _NumberTab.count => _buildCountSection(
+                            context,
+                            palette,
+                          ),
+                          _NumberTab.compare => _buildCompareSection(
+                            context,
+                            palette,
+                          ),
+                          _NumberTab.mathOps => _buildMathSection(
+                            context,
+                            palette,
+                          ),
                         },
                       ],
                     ),
@@ -686,8 +691,9 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: palette.junglePrimary
-                                    .withValues(alpha: 0.14),
+                                color: palette.junglePrimary.withValues(
+                                  alpha: 0.14,
+                                ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -794,14 +800,10 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                           borderRadius: BorderRadius.circular(28),
                           child: Listener(
                             behavior: HitTestBehavior.opaque,
-                            onPointerDown: (e) => _handlePointerDown(
-                              e.localPosition,
-                              canvasSize,
-                            ),
-                            onPointerMove: (e) => _handlePointerMove(
-                              e.localPosition,
-                              canvasSize,
-                            ),
+                            onPointerDown: (e) =>
+                                _handlePointerDown(e.localPosition, canvasSize),
+                            onPointerMove: (e) =>
+                                _handlePointerMove(e.localPosition, canvasSize),
                             onPointerUp: (_) => _handlePointerUp(),
                             onPointerCancel: (_) => _handlePointerUp(),
                             child: Container(
@@ -816,29 +818,23 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                                 ),
                               ),
                               child: RepaintBoundary(
-                                child: AnimatedBuilder(
-                                  animation: _demoController,
-                                  builder: (context, _) {
-                                    return CustomPaint(
-                                      size: canvasSize,
-                                      painter: _NumberStrokePainter(
-                                        guide: guide,
-                                        activeStrokeIndex: _activeStrokeIndex,
-                                        reachedNodeIndex: _reachedNodeIndex,
-                                        livePointerPos: _livePointerPos,
-                                        strokeColor: activeCrayon,
-                                        trackColor: palette.controlBorder
-                                            .withValues(alpha: 0.45),
-                                        startNodeColor: palette.junglePrimary,
-                                        nextNodeColor: palette.mangoAccent,
-                                        lineColor: palette.controlBorder
-                                            .withValues(alpha: 0.50),
-                                        demoProgress: _showingDemo
-                                            ? _demoController.value
-                                            : null,
-                                      ),
-                                    );
-                                  },
+                                child: CustomPaint(
+                                  size: canvasSize,
+                                  painter: _NumberStrokePainter(
+                                    guide: guide,
+                                    activeStrokeIndex: _activeStrokeIndex,
+                                    reachedNodeIndex: _reachedNodeIndex,
+                                    livePointerPos: _livePointerPos,
+                                    strokeColor: activeCrayon,
+                                    trackColor: palette.controlBorder
+                                        .withValues(alpha: 0.45),
+                                    startNodeColor: palette.junglePrimary,
+                                    nextNodeColor: palette.mangoAccent,
+                                    lineColor: palette.controlBorder.withValues(
+                                      alpha: 0.50,
+                                    ),
+                                    demo: _showingDemo ? _demoController : null,
+                                  ),
                                 ),
                               ),
                             ),
@@ -925,7 +921,8 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                     icon: Icons.arrow_forward_rounded,
                     variant: StoryButtonVariant.accent,
                     onPressed: () {
-                      final next = (_selectedNumIndex + 1) %
+                      final next =
+                          (_selectedNumIndex + 1) %
                           NumberCatalog.traceNumbers.length;
                       _selectTraceNumber(next);
                     },
@@ -956,15 +953,15 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
                       color: i == _selectedNumIndex
                           ? palette.mangoAccent
                           : (_tracedNumbers.contains(i)
-                              ? palette.junglePrimary
-                              : palette.oceanBlue),
+                                ? palette.junglePrimary
+                                : palette.oceanBlue),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: i == _selectedNumIndex
                             ? palette.mangoShadow
                             : (_tracedNumbers.contains(i)
-                                ? palette.jungleShadow
-                                : palette.oceanShadow),
+                                  ? palette.jungleShadow
+                                  : palette.oceanShadow),
                         width: 2.2,
                       ),
                       boxShadow: [
@@ -1562,8 +1559,8 @@ class _CompareBasketCard extends StatelessWidget {
             color: isCorrect
                 ? palette.junglePrimary.withValues(alpha: 0.18)
                 : (isWrong
-                    ? palette.coralRed.withValues(alpha: 0.16)
-                    : palette.warmSurface),
+                      ? palette.coralRed.withValues(alpha: 0.16)
+                      : palette.warmSurface),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isCorrect
@@ -1584,10 +1581,7 @@ class _CompareBasketCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
                   if (revealNumber)
                     StatusTag(
                       label: '$count',
@@ -1646,10 +1640,7 @@ class _MathGroupBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(label, style: Theme.of(context).textTheme.titleMedium),
         ],
       ),
     );
@@ -1699,7 +1690,7 @@ class _SimpleChip extends StatelessWidget {
 }
 
 class _NumberStrokePainter extends CustomPainter {
-  const _NumberStrokePainter({
+  _NumberStrokePainter({
     required this.guide,
     required this.activeStrokeIndex,
     required this.reachedNodeIndex,
@@ -1709,22 +1700,24 @@ class _NumberStrokePainter extends CustomPainter {
     required this.startNodeColor,
     required this.nextNodeColor,
     required this.lineColor,
-    required this.demoProgress,
-  });
+    required this.demo,
+  }) : super(repaint: Listenable.merge([livePointerPos, demo]));
 
   final LetterStrokeGuide guide;
   final int activeStrokeIndex;
   final int reachedNodeIndex;
-  final Offset? livePointerPos;
+  final ValueNotifier<Offset?> livePointerPos;
   final Color strokeColor;
   final Color trackColor;
   final Color startNodeColor;
   final Color nextNodeColor;
   final Color lineColor;
-  final double? demoProgress;
+  final Animation<double>? demo;
 
   List<Offset> _scale(List<Offset> pts, Size size) {
-    return pts.map((p) => Offset(p.dx * size.width, p.dy * size.height)).toList();
+    return pts
+        .map((p) => Offset(p.dx * size.width, p.dy * size.height))
+        .toList();
   }
 
   Path _buildPath(List<Offset> pts) {
@@ -1769,10 +1762,15 @@ class _NumberStrokePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
-    for (var sIdx = 0;
-        sIdx < activeStrokeIndex && sIdx < guide.strokes.length;
-        sIdx++) {
-      canvas.drawPath(_buildPath(_scale(guide.strokes[sIdx], size)), filledPaint);
+    for (
+      var sIdx = 0;
+      sIdx < activeStrokeIndex && sIdx < guide.strokes.length;
+      sIdx++
+    ) {
+      canvas.drawPath(
+        _buildPath(_scale(guide.strokes[sIdx], size)),
+        filledPaint,
+      );
     }
 
     if (activeStrokeIndex < guide.strokes.length) {
@@ -1786,9 +1784,10 @@ class _NumberStrokePainter extends CustomPainter {
         for (var i = 1; i <= reachedNodeIndex; i++) {
           partial.lineTo(activePts[i].dx, activePts[i].dy);
         }
-        if (livePointerPos != null && reachedNodeIndex < activePts.length - 1) {
+        if (livePointerPos.value != null &&
+            reachedNodeIndex < activePts.length - 1) {
           final proj = _project(
-            livePointerPos!,
+            livePointerPos.value!,
             activePts[reachedNodeIndex],
             activePts[reachedNodeIndex + 1],
           );
@@ -1820,8 +1819,9 @@ class _NumberStrokePainter extends CustomPainter {
           text: TextSpan(
             text: '${i + 1}',
             style: TextStyle(
-              color:
-                  isReached || i == 0 ? Colors.white : const Color(0xFF3A2500),
+              color: isReached || i == 0
+                  ? Colors.white
+                  : const Color(0xFF3A2500),
               fontSize: isNext ? 15 : 13,
               fontWeight: FontWeight.w900,
             ),
@@ -1831,8 +1831,8 @@ class _NumberStrokePainter extends CustomPainter {
         tp.paint(canvas, pt - Offset(tp.width / 2, tp.height / 2));
       }
 
-      if (demoProgress != null && activePts.length >= 2) {
-        final pos = _sample(activePts, demoProgress!);
+      if (demo != null && activePts.length >= 2) {
+        final pos = _sample(activePts, demo!.value);
         canvas.drawCircle(
           pos,
           20,
@@ -1847,10 +1847,14 @@ class _NumberStrokePainter extends CustomPainter {
     final mid = Offset((from.dx + to.dx) / 2, (from.dy + to.dy) / 2);
     final angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
     const sz = 11.0;
-    final p1 = Offset(mid.dx - sz * math.cos(angle - 0.6),
-        mid.dy - sz * math.sin(angle - 0.6));
-    final p2 = Offset(mid.dx - sz * math.cos(angle + 0.6),
-        mid.dy - sz * math.sin(angle + 0.6));
+    final p1 = Offset(
+      mid.dx - sz * math.cos(angle - 0.6),
+      mid.dy - sz * math.sin(angle - 0.6),
+    );
+    final p2 = Offset(
+      mid.dx - sz * math.cos(angle + 0.6),
+      mid.dy - sz * math.sin(angle + 0.6),
+    );
     final p = Paint()
       ..color = Colors.white.withValues(alpha: 0.9)
       ..strokeWidth = 3.2
@@ -1863,8 +1867,10 @@ class _NumberStrokePainter extends CustomPainter {
     final ab = b - a;
     final lenSq = ab.dx * ab.dx + ab.dy * ab.dy;
     if (lenSq == 0) return a;
-    final t = (((p.dx - a.dx) * ab.dx + (p.dy - a.dy) * ab.dy) / lenSq)
-        .clamp(0.0, 1.0);
+    final t = (((p.dx - a.dx) * ab.dx + (p.dy - a.dy) * ab.dy) / lenSq).clamp(
+      0.0,
+      1.0,
+    );
     return Offset(a.dx + ab.dx * t, a.dy + ab.dy * t);
   }
 
@@ -1876,5 +1882,15 @@ class _NumberStrokePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NumberStrokePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _NumberStrokePainter old) =>
+      old.guide != guide ||
+      old.activeStrokeIndex != activeStrokeIndex ||
+      old.reachedNodeIndex != reachedNodeIndex ||
+      old.livePointerPos != livePointerPos ||
+      old.strokeColor != strokeColor ||
+      old.trackColor != trackColor ||
+      old.startNodeColor != startNodeColor ||
+      old.nextNodeColor != nextNodeColor ||
+      old.lineColor != lineColor ||
+      old.demo != demo;
 }

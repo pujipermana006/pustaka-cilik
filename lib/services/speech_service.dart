@@ -32,9 +32,14 @@ class DeviceSpeechService implements SpeechService {
   FlutterTts? _tts;
   bool _soundEnabled = true;
   bool _ttsReady = false;
+  // A newer tap, app suspension or stop invalidates pending platform calls.
+  int _request = 0;
+  Future<void>? _configuring;
   String? _lastSpokenText;
 
-  AudioPlayer _ensurePlayer() => _player ??= AudioPlayer();
+  // Short voice clips have no seek bar. Avoid platform calls on every frame.
+  AudioPlayer _ensurePlayer() =>
+      _player ??= (AudioPlayer()..positionUpdater = null);
   FlutterTts _ensureTts() => _tts ??= FlutterTts();
 
   @override
@@ -102,7 +107,10 @@ class DeviceSpeechService implements SpeechService {
   void setSoundEnabled(bool enabled) {
     _soundEnabled = enabled;
     if (!enabled) {
+      final player = _player;
+      _player = null;
       stop();
+      player?.dispose().catchError((Object _) {});
     }
   }
 
@@ -111,15 +119,19 @@ class DeviceSpeechService implements SpeechService {
     double playbackRate = 1.0,
   }) async {
     if (!_soundEnabled) return true;
+    final request = ++_request;
     try {
       await _tts?.stop();
+      if (request != _request) return true;
       final player = _ensurePlayer();
       await player.stop();
+      if (request != _request) return true;
       await player.setPlaybackRate(playbackRate);
+      if (request != _request) return true;
       await player.play(AssetSource('audio/$fileNameWithoutExt.mp3'));
       return true;
     } catch (_) {
-      return false;
+      return request != _request;
     }
   }
 
@@ -188,8 +200,9 @@ class DeviceSpeechService implements SpeechService {
     _lastSpokenText = fallbackText;
     if (!_soundEnabled) return;
 
-    final played =
-        await _playBundledAudio('alphabet/alpha_${letterKey.toLowerCase()}');
+    final played = await _playBundledAudio(
+      'alphabet/alpha_${letterKey.toLowerCase()}',
+    );
     if (!played) {
       await speak(fallbackText);
     }
@@ -232,22 +245,29 @@ class DeviceSpeechService implements SpeechService {
   Future<void> speak(String text, {bool slow = false}) async {
     _lastSpokenText = text;
     if (!_soundEnabled) return;
+    final request = ++_request;
     try {
       await _player?.stop();
+      if (request != _request) return;
       if (!_ttsReady) {
-        await _configureTts();
+        await (_configuring ??= _configureTts().whenComplete(
+          () => _configuring = null,
+        ));
+        if (request != _request) return;
       }
       final tts = _ensureTts();
       final normalRate = kIsWeb ? 0.94 : 0.48;
       final slowRate = kIsWeb ? 0.72 : 0.34;
       await tts.setSpeechRate(slow ? slowRate : normalRate);
+      if (request != _request) return;
       await tts.stop();
-      await tts.speak(text);
+      if (request == _request) await tts.speak(text);
     } catch (_) {}
   }
 
   @override
   Future<void> stop() async {
+    _request++;
     try {
       await _player?.stop();
     } catch (_) {}

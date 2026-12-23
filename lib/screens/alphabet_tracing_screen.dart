@@ -1,10 +1,10 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../models/alphabet_data.dart';
 import '../models/alphabet_strokes.dart';
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
@@ -12,10 +12,7 @@ import '../widgets/tarsius_mascot.dart';
 import '../widgets/word_illustration.dart';
 
 class AlphabetTracingScreen extends StatefulWidget {
-  const AlphabetTracingScreen({
-    super.key,
-    required this.controller,
-  });
+  const AlphabetTracingScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -34,8 +31,8 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
   bool _isDraggingActiveStroke = false;
   bool _isTouchingCanvas = false;
   bool _letterCompleted = false;
-  Offset? _livePointerPos;
-  Timer? _autoNextTimer;
+  final _livePointerPos = ValueNotifier<Offset?>(null);
+  ForegroundTimer? _autoNextTimer;
 
   final Set<String> _tracedLetterKeys = <String>{};
   TarsiusMood _mood = TarsiusMood.happy;
@@ -50,14 +47,15 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
   @override
   void initState() {
     super.initState();
-    _demoController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          setState(() => _showingDemo = false);
-        }
-      });
+    _demoController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1400),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() => _showingDemo = false);
+          }
+        });
     // Speak immediately inside the navigation tap gesture so mobile Web audio plays reliably.
     widget.controller.speech.playAlphabet(
       _letter.key,
@@ -68,6 +66,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
   @override
   void dispose() {
     _autoNextTimer?.cancel();
+    _livePointerPos.dispose();
     _demoController.dispose();
     super.dispose();
   }
@@ -90,7 +89,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
       _isDraggingActiveStroke = false;
       _isTouchingCanvas = false;
       _letterCompleted = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
       _showingDemo = false;
       _statusMessage = null;
       _mood = TarsiusMood.happy;
@@ -107,7 +106,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
       _isDraggingActiveStroke = false;
       _isTouchingCanvas = false;
       _letterCompleted = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
       _showingDemo = false;
       _statusMessage = null;
       _mood = TarsiusMood.calm;
@@ -130,9 +129,13 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
 
   void _handlePointerDown(Offset localPos, Size canvasSize) {
     if (_letterCompleted) return;
-    final stroke = _scaledStroke(_guide.strokes[_activeStrokeIndex], canvasSize);
+    final stroke = _scaledStroke(
+      _guide.strokes[_activeStrokeIndex],
+      canvasSize,
+    );
     final nextIndex = _reachedNodeIndex + 1;
 
+    _demoController.stop();
     setState(() {
       _isTouchingCanvas = true;
       _showingDemo = false;
@@ -140,7 +143,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
 
     // Accept touching either the next unreached node (or current reached node to resume smoothly).
     final targetNode = stroke[nextIndex.clamp(0, stroke.length - 1)];
-    final resumeNode = _reachedNodeIndex >= 0 ? stroke[_reachedNodeIndex] : null;
+    final resumeNode = _reachedNodeIndex >= 0
+        ? stroke[_reachedNodeIndex]
+        : null;
 
     if ((localPos - targetNode).distance <= 64) {
       if (nextIndex == stroke.length - 1) {
@@ -149,14 +154,14 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
         setState(() {
           _isDraggingActiveStroke = true;
           _reachedNodeIndex = nextIndex;
-          _livePointerPos = localPos;
+          _livePointerPos.value = localPos;
           _statusMessage = null;
         });
       }
     } else if (resumeNode != null && (localPos - resumeNode).distance <= 64) {
       setState(() {
         _isDraggingActiveStroke = true;
-        _livePointerPos = localPos;
+        _livePointerPos.value = localPos;
         _statusMessage = null;
       });
     } else {
@@ -170,24 +175,20 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
 
   void _handlePointerMove(Offset localPos, Size canvasSize) {
     if (!_isDraggingActiveStroke || _letterCompleted) return;
-    final stroke = _scaledStroke(_guide.strokes[_activeStrokeIndex], canvasSize);
-    final nextNodeIdx = _reachedNodeIndex + 1;
-
-    setState(() {
-      _livePointerPos = localPos;
-    });
-
-    if (nextNodeIdx < stroke.length) {
-      final targetNode = stroke[nextNodeIdx];
-      if ((localPos - targetNode).distance <= 58) {
-        if (nextNodeIdx == stroke.length - 1) {
-          _completeCurrentStroke();
-        } else {
-          setState(() {
-            _reachedNodeIndex = nextNodeIdx;
-          });
-        }
-      }
+    _livePointerPos.value = localPos;
+    final stroke = _guide.strokes[_activeStrokeIndex];
+    final next = _reachedNodeIndex + 1;
+    if (next >= stroke.length) return;
+    final point = stroke[next];
+    final target = Offset(
+      point.dx * canvasSize.width,
+      point.dy * canvasSize.height,
+    );
+    if ((localPos - target).distanceSquared > 58 * 58) return;
+    if (next == stroke.length - 1) {
+      _completeCurrentStroke();
+    } else {
+      setState(() => _reachedNodeIndex = next);
     }
   }
 
@@ -196,7 +197,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
     setState(() {
       _isTouchingCanvas = false;
       _isDraggingActiveStroke = false;
-      _livePointerPos = null;
+      _livePointerPos.value = null;
     });
   }
 
@@ -207,7 +208,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
         _activeStrokeIndex += 1;
         _reachedNodeIndex = -1;
         _isDraggingActiveStroke = false;
-        _livePointerPos = null;
+        _livePointerPos.value = null;
         _mood = TarsiusMood.happy;
         _statusMessage =
             'Bagus! Sekarang lanjut Goresan ${_activeStrokeIndex + 1} dari $totalStrokes.';
@@ -218,7 +219,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
         _reachedNodeIndex = -1;
         _isDraggingActiveStroke = false;
         _isTouchingCanvas = false;
-        _livePointerPos = null;
+        _livePointerPos.value = null;
         _letterCompleted = true;
         _tracedLetterKeys.add(_letter.key);
         _mood = TarsiusMood.happy;
@@ -230,7 +231,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextTimer?.cancel();
-      _autoNextTimer = Timer(const Duration(milliseconds: 1950), () {
+      _autoNextTimer = ForegroundTimer(const Duration(milliseconds: 1950), () {
         if (mounted && _letterCompleted) {
           final next = (_selectedIndex + 1) % AlphabetCatalog.letters.length;
           _selectLetter(next);
@@ -321,12 +322,17 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                         onTap: _speakCurrent,
                                       ),
                                       const SizedBox(width: 12),
-                                      WordPictureBadge(word: letter.word, size: 58),
+                                      WordPictureBadge(
+                                        word: letter.word,
+                                        size: 58,
+                                      ),
                                       const SizedBox(width: 12),
                                       Flexible(
                                         child: Text(
                                           'Huruf ${letter.upper} untuk ${letter.word}',
-                                          style: Theme.of(context).textTheme.titleLarge,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge,
                                         ),
                                       ),
                                     ],
@@ -357,8 +363,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
                                   color: _letterCompleted
-                                      ? palette.junglePrimary
-                                          .withValues(alpha: 0.16)
+                                      ? palette.junglePrimary.withValues(
+                                          alpha: 0.16,
+                                        )
                                       : palette.warmSurface,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
@@ -383,9 +390,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                     Expanded(
                                       child: Text(
                                         currentHint,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleMedium,
                                       ),
                                     ),
                                   ],
@@ -395,8 +402,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                               // Guided Node-by-Node Tracing Board
                               Center(
                                 child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 420),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 420,
+                                  ),
                                   child: AspectRatio(
                                     aspectRatio: 1.0,
                                     child: LayoutBuilder(
@@ -406,20 +414,21 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                           box.maxHeight,
                                         );
                                         return ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(28),
+                                          borderRadius: BorderRadius.circular(
+                                            28,
+                                          ),
                                           child: Listener(
                                             behavior: HitTestBehavior.opaque,
                                             onPointerDown: (e) =>
                                                 _handlePointerDown(
-                                              e.localPosition,
-                                              canvasSize,
-                                            ),
+                                                  e.localPosition,
+                                                  canvasSize,
+                                                ),
                                             onPointerMove: (e) =>
                                                 _handlePointerMove(
-                                              e.localPosition,
-                                              canvasSize,
-                                            ),
+                                                  e.localPosition,
+                                                  canvasSize,
+                                                ),
                                             onPointerUp: (_) =>
                                                 _handlePointerUp(),
                                             onPointerCancel: (_) =>
@@ -437,42 +446,35 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                                 ),
                                               ),
                                               child: RepaintBoundary(
-                                                child: AnimatedBuilder(
-                                                  animation: _demoController,
-                                                  builder: (context, _) {
-                                                    return CustomPaint(
-                                                      size: canvasSize,
-                                                      painter:
-                                                          _GuidedStrokePainter(
-                                                        guide: guide,
-                                                        activeStrokeIndex:
-                                                            _activeStrokeIndex,
-                                                        reachedNodeIndex:
-                                                            _reachedNodeIndex,
-                                                        livePointerPos:
-                                                            _livePointerPos,
-                                                        strokeColor: activeCrayon,
-                                                        trackColor: palette
-                                                            .controlBorder
-                                                            .withValues(
+                                                child: CustomPaint(
+                                                  size: canvasSize,
+                                                  painter: _GuidedStrokePainter(
+                                                    guide: guide,
+                                                    activeStrokeIndex:
+                                                        _activeStrokeIndex,
+                                                    reachedNodeIndex:
+                                                        _reachedNodeIndex,
+                                                    livePointerPos:
+                                                        _livePointerPos,
+                                                    strokeColor: activeCrayon,
+                                                    trackColor: palette
+                                                        .controlBorder
+                                                        .withValues(
                                                           alpha: 0.45,
                                                         ),
-                                                        startNodeColor:
-                                                            palette.junglePrimary,
-                                                        nextNodeColor:
-                                                            palette.mangoAccent,
-                                                        lineColor: palette
-                                                            .controlBorder
-                                                            .withValues(
+                                                    startNodeColor:
+                                                        palette.junglePrimary,
+                                                    nextNodeColor:
+                                                        palette.mangoAccent,
+                                                    lineColor: palette
+                                                        .controlBorder
+                                                        .withValues(
                                                           alpha: 0.50,
                                                         ),
-                                                        demoProgress: _showingDemo
-                                                            ? _demoController
-                                                                .value
-                                                            : null,
-                                                      ),
-                                                    );
-                                                  },
+                                                    demo: _showingDemo
+                                                        ? _demoController
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -496,8 +498,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                       child: MouseRegion(
                                         cursor: SystemMouseCursors.click,
                                         child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 120),
+                                          duration: const Duration(
+                                            milliseconds: 120,
+                                          ),
                                           width: _crayonIndex == i ? 44 : 36,
                                           height: _crayonIndex == i ? 44 : 36,
                                           decoration: BoxDecoration(
@@ -529,8 +532,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
                                     color: _letterCompleted
-                                        ? palette.junglePrimary
-                                            .withValues(alpha: 0.14)
+                                        ? palette.junglePrimary.withValues(
+                                            alpha: 0.14,
+                                          )
                                         : palette.warmSurface,
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
@@ -543,8 +547,9 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                   child: Text(
                                     _statusMessage!,
                                     textAlign: TextAlign.center,
-                                    style:
-                                        Theme.of(context).textTheme.bodyLarge,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyLarge,
                                   ),
                                 ),
                               ],
@@ -563,7 +568,8 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                     label: 'Huruf Sebelumnya',
                                     icon: Icons.chevron_left_rounded,
                                     onPressed: () {
-                                      final prev = (_selectedIndex -
+                                      final prev =
+                                          (_selectedIndex -
                                               1 +
                                               AlphabetCatalog.letters.length) %
                                           AlphabetCatalog.letters.length;
@@ -575,7 +581,8 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                     icon: Icons.arrow_forward_rounded,
                                     variant: StoryButtonVariant.accent,
                                     onPressed: () {
-                                      final next = (_selectedIndex + 1) %
+                                      final next =
+                                          (_selectedIndex + 1) %
                                           AlphabetCatalog.letters.length;
                                       _selectLetter(next);
                                     },
@@ -586,23 +593,24 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                           ),
                         ),
                         const SizedBox(height: 22),
-                        const LeafTrailDivider(
-                          label: 'Pilih Huruf A sampai Z',
-                        ),
+                        const LeafTrailDivider(label: 'Pilih Huruf A sampai Z'),
                         const SizedBox(height: 14),
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,
                           alignment: WrapAlignment.center,
                           children: [
-                            for (var i = 0;
-                                i < AlphabetCatalog.letters.length;
-                                i++)
+                            for (
+                              var i = 0;
+                              i < AlphabetCatalog.letters.length;
+                              i++
+                            )
                               _AlphabetSelectorTile(
                                 letter: AlphabetCatalog.letters[i],
                                 isSelected: i == _selectedIndex,
-                                isTraced: _tracedLetterKeys
-                                    .contains(AlphabetCatalog.letters[i].key),
+                                isTraced: _tracedLetterKeys.contains(
+                                  AlphabetCatalog.letters[i].key,
+                                ),
                                 onTap: () => _selectLetter(i),
                               ),
                           ],
@@ -639,13 +647,13 @@ class _AlphabetSelectorTile extends StatelessWidget {
     final bg = isSelected
         ? palette.mangoAccent
         : (isTraced
-            ? palette.junglePrimary
-            : (letter.isVowel ? palette.coralRed : palette.oceanBlue));
+              ? palette.junglePrimary
+              : (letter.isVowel ? palette.coralRed : palette.oceanBlue));
     final lip = isSelected
         ? palette.mangoShadow
         : (isTraced
-            ? palette.jungleShadow
-            : (letter.isVowel ? palette.coralShadow : palette.oceanShadow));
+              ? palette.jungleShadow
+              : (letter.isVowel ? palette.coralShadow : palette.oceanShadow));
     final fg = isSelected
         ? palette.onMangoAccent
         : (isTraced ? palette.onJunglePrimary : Colors.white);
@@ -663,11 +671,7 @@ class _AlphabetSelectorTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: lip, width: 2.2),
             boxShadow: [
-              BoxShadow(
-                color: lip,
-                offset: const Offset(0, 4),
-                blurRadius: 0,
-              ),
+              BoxShadow(color: lip, offset: const Offset(0, 4), blurRadius: 0),
             ],
           ),
           child: Stack(
@@ -702,7 +706,7 @@ class _AlphabetSelectorTile extends StatelessWidget {
 }
 
 class _GuidedStrokePainter extends CustomPainter {
-  const _GuidedStrokePainter({
+  _GuidedStrokePainter({
     required this.guide,
     required this.activeStrokeIndex,
     required this.reachedNodeIndex,
@@ -712,22 +716,24 @@ class _GuidedStrokePainter extends CustomPainter {
     required this.startNodeColor,
     required this.nextNodeColor,
     required this.lineColor,
-    required this.demoProgress,
-  });
+    required this.demo,
+  }) : super(repaint: Listenable.merge([livePointerPos, demo]));
 
   final LetterStrokeGuide guide;
   final int activeStrokeIndex;
   final int reachedNodeIndex;
-  final Offset? livePointerPos;
+  final ValueNotifier<Offset?> livePointerPos;
   final Color strokeColor;
   final Color trackColor;
   final Color startNodeColor;
   final Color nextNodeColor;
   final Color lineColor;
-  final double? demoProgress;
+  final Animation<double>? demo;
 
   List<Offset> _scale(List<Offset> pts, Size size) {
-    return pts.map((p) => Offset(p.dx * size.width, p.dy * size.height)).toList();
+    return pts
+        .map((p) => Offset(p.dx * size.width, p.dy * size.height))
+        .toList();
   }
 
   Path _buildPath(List<Offset> pts) {
@@ -783,7 +789,11 @@ class _GuidedStrokePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
-    for (var sIdx = 0; sIdx < activeStrokeIndex && sIdx < guide.strokes.length; sIdx++) {
+    for (
+      var sIdx = 0;
+      sIdx < activeStrokeIndex && sIdx < guide.strokes.length;
+      sIdx++
+    ) {
       final pts = _scale(guide.strokes[sIdx], size);
       canvas.drawPath(_buildPath(pts), filledPaint);
     }
@@ -803,10 +813,11 @@ class _GuidedStrokePainter extends CustomPainter {
         for (var i = 1; i <= reachedNodeIndex; i++) {
           partial.lineTo(activePts[i].dx, activePts[i].dy);
         }
-        if (livePointerPos != null && reachedNodeIndex < activePts.length - 1) {
+        if (livePointerPos.value != null &&
+            reachedNodeIndex < activePts.length - 1) {
           // Project pointer smoothly onto the active segment so stroke stays clean inside the letter!
           final proj = _projectPointOnSegment(
-            livePointerPos!,
+            livePointerPos.value!,
             activePts[reachedNodeIndex],
             activePts[reachedNodeIndex + 1],
           );
@@ -839,7 +850,9 @@ class _GuidedStrokePainter extends CustomPainter {
           text: TextSpan(
             text: '${i + 1}',
             style: TextStyle(
-              color: isReached || i == 0 ? Colors.white : const Color(0xFF3A2500),
+              color: isReached || i == 0
+                  ? Colors.white
+                  : const Color(0xFF3A2500),
               fontSize: isNext ? 15 : 13,
               fontWeight: FontWeight.w900,
             ),
@@ -850,8 +863,8 @@ class _GuidedStrokePainter extends CustomPainter {
       }
 
       // Animated demo pointer gliding along active stroke
-      if (demoProgress != null && activePts.length >= 2) {
-        final demoPos = _samplePolyline(activePts, demoProgress!);
+      if (demo != null && activePts.length >= 2) {
+        final demoPos = _samplePolyline(activePts, demo!.value);
         canvas.drawCircle(
           demoPos,
           22,
@@ -900,8 +913,10 @@ class _GuidedStrokePainter extends CustomPainter {
     final ab = b - a;
     final lenSq = ab.dx * ab.dx + ab.dy * ab.dy;
     if (lenSq == 0) return a;
-    final t = (((p.dx - a.dx) * ab.dx + (p.dy - a.dy) * ab.dy) / lenSq)
-        .clamp(0.0, 1.0);
+    final t = (((p.dx - a.dx) * ab.dx + (p.dy - a.dy) * ab.dy) / lenSq).clamp(
+      0.0,
+      1.0,
+    );
     return Offset(a.dx + ab.dx * t, a.dy + ab.dy * t);
   }
 
@@ -914,5 +929,15 @@ class _GuidedStrokePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GuidedStrokePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _GuidedStrokePainter old) =>
+      old.guide != guide ||
+      old.activeStrokeIndex != activeStrokeIndex ||
+      old.reachedNodeIndex != reachedNodeIndex ||
+      old.livePointerPos != livePointerPos ||
+      old.strokeColor != strokeColor ||
+      old.trackColor != trackColor ||
+      old.startNodeColor != startNodeColor ||
+      old.nextNodeColor != nextNodeColor ||
+      old.lineColor != lineColor ||
+      old.demo != demo;
 }

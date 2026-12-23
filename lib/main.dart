@@ -15,28 +15,86 @@ void main() {
   runApp(PustakaCilikApp(controller: controller));
 }
 
-class PustakaCilikApp extends StatelessWidget {
-  const PustakaCilikApp({
-    super.key,
-    required this.controller,
-  });
+class PustakaCilikApp extends StatefulWidget {
+  const PustakaCilikApp({super.key, required this.controller});
 
   final AppController controller;
 
   @override
+  State<PustakaCilikApp> createState() => _PustakaCilikAppState();
+}
+
+class _PustakaCilikAppState extends State<PustakaCilikApp>
+    with WidgetsBindingObserver {
+  final _light = AppTheme.buildLight();
+  final _dark = AppTheme.buildDark();
+  late ThemeMode _themeMode;
+  bool _active = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final binding = WidgetsBinding.instance;
+    binding.addObserver(this);
+    _active =
+        (binding.lifecycleState ?? AppLifecycleState.resumed) ==
+        AppLifecycleState.resumed;
+    _attach();
+  }
+
+  void _attach() {
+    _themeMode = widget.controller.themeMode;
+    widget.controller.addListener(_syncTheme);
+    widget.controller.setForeground(_active);
+  }
+
+  void _syncTheme() {
+    if (_themeMode != widget.controller.themeMode) {
+      setState(() => _themeMode = widget.controller.themeMode);
+    }
+  }
+
+  @override
+  void didUpdateWidget(PustakaCilikApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_syncTheme);
+      oldWidget.controller.setForeground(false);
+      _attach();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (active == _active) return;
+    widget.controller.setForeground(active);
+    setState(() => _active = active);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_syncTheme);
+    widget.controller.setForeground(false);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'PustakaCilik: Belajar Fonik & Membaca Anak',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.buildLight(),
-          darkTheme: AppTheme.buildDark(),
-          themeMode: controller.themeMode,
-          home: _RootShell(controller: controller),
-        );
-      },
+    return TickerMode(
+      enabled: _active,
+      child: MaterialApp(
+        title: 'PustakaCilik: Belajar Fonik & Membaca Anak',
+        debugShowCheckedModeBanner: false,
+        theme: _light,
+        darkTheme: _dark,
+        themeMode: _themeMode,
+        home: ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => _RootShell(controller: widget.controller),
+        ),
+      ),
     );
   }
 }
@@ -58,10 +116,7 @@ class _RootShell extends StatelessWidget {
         if (active == null) {
           return ProfilePickerScreen(controller: controller);
         }
-        return IslandMapScreen(
-          controller: controller,
-          profile: active,
-        );
+        return IslandMapScreen(controller: controller, profile: active);
     }
   }
 }

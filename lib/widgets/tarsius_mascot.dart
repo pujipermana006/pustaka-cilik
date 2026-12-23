@@ -35,8 +35,19 @@ class _TarsiusMascotState extends State<TarsiusMascot>
       vsync: this,
       duration: const Duration(milliseconds: 750),
     );
-    // Play a single gentle greeting hop on mount, then rest at 0fps to save battery.
-    _controller.forward(from: 0);
+  }
+
+  bool? _reduce;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final initial = _reduce == null;
+    _reduce = context.reduceMotion;
+    if (_reduce!) {
+      _controller.stop();
+    } else if (initial) {
+      _playBounce();
+    }
   }
 
   @override
@@ -48,7 +59,7 @@ class _TarsiusMascotState extends State<TarsiusMascot>
   }
 
   void _playBounce() {
-    if (!mounted) return;
+    if (!mounted || _reduce == true) return;
     _controller.forward(from: 0);
   }
 
@@ -65,23 +76,21 @@ class _TarsiusMascotState extends State<TarsiusMascot>
     Widget art = RepaintBoundary(
       child: AnimatedBuilder(
         animation: _controller,
-        builder: (context, _) {
+        child: Image.asset(
+          'assets/images/story/${widget.mood.name}.webp',
+          width: widget.size,
+          height: widget.size,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+        ),
+        builder: (context, child) {
           final t = reduce ? 0.0 : _controller.value;
           // Single smooth sine-wave hop (0 -> peak -> 0) that settles cleanly to rest.
           final wave = math.sin(t * math.pi);
           final bob = reduce
               ? 0.0
               : -wave * (widget.mood == TarsiusMood.happy ? 5.5 : 3.0);
-          return Transform.translate(
-            offset: Offset(0, bob),
-            child: Image.asset(
-              'assets/images/story/${widget.mood.name}.webp',
-              width: widget.size,
-              height: widget.size,
-              fit: BoxFit.contain,
-              gaplessPlayback: true,
-            ),
-          );
+          return Transform.translate(offset: Offset(0, bob), child: child);
         },
       ),
     );

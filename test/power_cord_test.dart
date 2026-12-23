@@ -105,4 +105,35 @@ void main() {
     expect(plug, findsOneWidget);
     expect(power, findsNothing);
   });
+  testWidgets('Fan stops scheduling frames offscreen and resumes on return', (
+    t,
+  ) async {
+    await openFan(t);
+    await t.tap(plug);
+    await t.pump();
+    await t.tap(socket);
+    await t.pumpAndSettle();
+    await t.tap(power);
+    await t.pump();
+    t.view.physicalSize = const Size(375, 300);
+    await t.pump();
+    final position = Scrollable.of(t.element(rotor)).position;
+    position.jumpTo(0);
+    await t.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 4),
+    );
+    expect(t.getRect(rotor).top, greaterThanOrEqualTo(300));
+    expect(t.binding.hasScheduledFrame, isFalse);
+    await t.ensureVisible(rotor);
+    await t.pump();
+    await t.pump();
+    final before = t.widget<Transform>(rotor).transform.entry(0, 0);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(
+      t.widget<Transform>(rotor).transform.entry(0, 0),
+      isNot(closeTo(before, .001)),
+    );
+  });
 }

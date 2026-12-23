@@ -5,17 +5,10 @@ import '../models/child_profile.dart';
 import '../models/phonics_curriculum.dart';
 import '../services/speech_service.dart';
 
-enum StorageStatus {
-  loading,
-  ready,
-  error,
-}
+enum StorageStatus { loading, ready, error }
 
 class AppController extends ChangeNotifier {
-  AppController({
-    required this.speech,
-    this.injectedPrefs,
-  });
+  AppController({required this.speech, this.injectedPrefs});
 
   static const _profilesKey = 'pustaka_cilik.profiles.v1';
   static const _activeProfileIdKey = 'pustaka_cilik.active_profile_id.v1';
@@ -30,6 +23,14 @@ class AppController extends ChangeNotifier {
   String? _errorMessage;
   ThemeMode _themeMode = ThemeMode.light;
   bool _soundEnabled = true;
+  bool _foreground = true;
+
+  void setForeground(bool active) {
+    if (_foreground == active) return;
+    _foreground = active;
+    speech.setSoundEnabled(_foreground && _soundEnabled);
+  }
+
   List<ChildProfile> _profiles = const [];
   String? _activeProfileId;
 
@@ -67,7 +68,7 @@ class AppController extends ChangeNotifier {
       }
 
       _soundEnabled = _prefs!.getBool(_soundEnabledKey) ?? true;
-      speech.setSoundEnabled(_soundEnabled);
+      speech.setSoundEnabled(_foreground && _soundEnabled);
 
       final rawProfiles = _prefs!.getString(_profilesKey);
       if (rawProfiles != null && rawProfiles.trim().isNotEmpty) {
@@ -100,8 +101,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> toggleThemeMode() async {
-    _themeMode =
-        _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    _themeMode = _themeMode == ThemeMode.light
+        ? ThemeMode.dark
+        : ThemeMode.light;
     notifyListeners();
     await _prefs?.setString(
       _themeModeKey,
@@ -111,7 +113,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> toggleSound() async {
     _soundEnabled = !_soundEnabled;
-    speech.setSoundEnabled(_soundEnabled);
+    speech.setSoundEnabled(_foreground && _soundEnabled);
     notifyListeners();
     await _prefs?.setBool(_soundEnabledKey, _soundEnabled);
   }

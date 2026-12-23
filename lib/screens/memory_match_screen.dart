@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
@@ -117,8 +117,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   bool _isPeeking = false;
   int _moves = 0;
   int _matchedPairs = 0;
-  Timer? _flipBackTimer;
-  Timer? _peekTimer;
+  ForegroundTimer? _flipBackTimer;
+  ForegroundTimer? _peekTimer;
   String _feedback = 'Ketuk 2 kartu untuk mencari pasangan yang sama!';
   TarsiusMood _mood = TarsiusMood.happy;
 
@@ -177,7 +177,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       _mood = TarsiusMood.speaking;
       _feedback = 'Ingat baik-baik letak gambarnya ya!';
     });
-    _peekTimer = Timer(const Duration(milliseconds: 1800), () {
+    _peekTimer = ForegroundTimer(const Duration(milliseconds: 1800), () {
       if (!mounted) return;
       setState(() {
         _isPeeking = false;
@@ -252,7 +252,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             '${firstTile.spec.label} dan ${tile.spec.label} belum sama. Ingat letaknya ya!';
       });
       _flipBackTimer?.cancel();
-      _flipBackTimer = Timer(const Duration(milliseconds: 850), () {
+      _flipBackTimer = ForegroundTimer(const Duration(milliseconds: 850), () {
         if (!mounted) return;
         setState(() {
           firstTile.isFaceUp = false;

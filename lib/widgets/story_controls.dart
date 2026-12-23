@@ -105,10 +105,16 @@ class _StoryActionButtonState extends State<StoryActionButton> {
           onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
           onTap: widget.onPressed,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
+            duration: context.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 90),
             width: widget.fullWidth ? double.infinity : null,
             constraints: const BoxConstraints(minHeight: 54, minWidth: 54),
-            margin: EdgeInsets.only(top: pressOffset),
+            transform: Matrix4.translationValues(
+              0,
+              context.reduceMotion ? 0 : pressOffset,
+              0,
+            ),
             padding: widget.leading == null
                 ? const EdgeInsets.symmetric(horizontal: 18, vertical: 12)
                 : const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
@@ -260,6 +266,7 @@ class PhonicsTileButton extends StatefulWidget {
     this.sublabel,
     this.isSelected = false,
     this.isCorrect = false,
+    this.isHint = false,
     this.minWidth = 96,
     this.semanticLabel,
   });
@@ -269,6 +276,7 @@ class PhonicsTileButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool isSelected;
   final bool isCorrect;
+  final bool isHint;
   final double minWidth;
   final String? semanticLabel;
 
@@ -296,7 +304,7 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
       bg = palette.junglePrimary;
       lip = palette.jungleShadow;
       fg = palette.onJunglePrimary;
-    } else if (widget.isSelected) {
+    } else if (widget.isHint) {
       bg = palette.mangoAccent;
       lip = palette.mangoShadow;
       fg = palette.onMangoAccent;
@@ -321,6 +329,7 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
       button: true,
       enabled: enabled,
       selected: widget.isSelected || widget.isCorrect,
+      hint: widget.isHint ? 'Ketuk keping ini' : null,
       label: widget.semanticLabel ?? 'Keping baca ${widget.text}',
       child: FocusableActionDetector(
         enabled: enabled,
@@ -341,15 +350,23 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
           onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
           onTap: widget.onPressed,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
+            duration: context.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 90),
             constraints: BoxConstraints(
               minWidth: widget.minWidth,
               minHeight: 78,
             ),
-            margin: EdgeInsets.only(top: pressOffset),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            transform: Matrix4.translationValues(
+              0,
+              context.reduceMotion ? 0 : pressOffset,
+              0,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             decoration: BoxDecoration(
-              color: bg,
+              color: widget.isSelected && !widget.isCorrect
+                  ? Color.alphaBlend(fg.withValues(alpha: .18), bg)
+                  : bg,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: lip.withValues(alpha: 0.7), width: 2.2),
               boxShadow: [
@@ -377,6 +394,8 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
                           letterSpacing: 0.5,
                         ),
                       ),
+                      if (widget.isHint)
+                        Icon(Icons.touch_app_rounded, size: 22, color: fg),
                       if (widget.isCorrect) ...[
                         const SizedBox(width: 6),
                         Icon(Icons.star_rounded, size: 24, color: fg),

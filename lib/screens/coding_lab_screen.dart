@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
@@ -10,10 +9,34 @@ import '../widgets/tarsius_mascot.dart';
 enum _CodingTab { sequence, ifElse, debug }
 
 enum _ArrowDir {
-  up(label: 'Atas', icon: Icons.arrow_upward_rounded, dr: -1, dc: 0, color: Color(0xFF2EA3F2)),
-  right(label: 'Kanan', icon: Icons.arrow_forward_rounded, dr: 0, dc: 1, color: Color(0xFF24B47E)),
-  down(label: 'Bawah', icon: Icons.arrow_downward_rounded, dr: 1, dc: 0, color: Color(0xFFFF8A4C)),
-  left(label: 'Kiri', icon: Icons.arrow_back_rounded, dr: 0, dc: -1, color: Color(0xFF8B6CF6));
+  up(
+    label: 'Atas',
+    icon: Icons.arrow_upward_rounded,
+    dr: -1,
+    dc: 0,
+    color: Color(0xFF2EA3F2),
+  ),
+  right(
+    label: 'Kanan',
+    icon: Icons.arrow_forward_rounded,
+    dr: 0,
+    dc: 1,
+    color: Color(0xFF24B47E),
+  ),
+  down(
+    label: 'Bawah',
+    icon: Icons.arrow_downward_rounded,
+    dr: 1,
+    dc: 0,
+    color: Color(0xFFFF8A4C),
+  ),
+  left(
+    label: 'Kiri',
+    icon: Icons.arrow_back_rounded,
+    dr: 0,
+    dc: -1,
+    color: Color(0xFF8B6CF6),
+  );
 
   const _ArrowDir({
     required this.label,
@@ -267,7 +290,8 @@ const List<_IfElsePuzzle> _kIfElsePuzzles = [
     conditionIcon: Icons.front_hand_rounded,
     conditionColor: Color(0xFFFF8A4C),
     correctId: 'cuci_tangan',
-    successMessage: 'Keren! KALAU tangan kotor, MAKA kita CUCI TANGAN pakai sabun!',
+    successMessage:
+        'Keren! KALAU tangan kotor, MAKA kita CUCI TANGAN pakai sabun!',
     options: [
       _IfElseOption(
         id: 'cuci_tangan',
@@ -292,10 +316,7 @@ const List<_IfElsePuzzle> _kIfElsePuzzles = [
 ];
 
 class CodingLabScreen extends StatefulWidget {
-  const CodingLabScreen({
-    super.key,
-    required this.controller,
-  });
+  const CodingLabScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -317,7 +338,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
   int _activeStepIdx = -1;
   bool _isRunning = false;
   bool _levelWon = false;
-  Timer? _runTimer;
+  ForegroundTimer? _runTimer;
 
   bool _ifElseSolved = false;
   String? _ifElseWrongId;
@@ -374,7 +395,8 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
       setState(() {
         _ifElseSolved = false;
         _mood = TarsiusMood.speaking;
-        _feedback = 'Kalau ${p.conditionLabel.toLowerCase()}, maka apa yang harus dilakukan?';
+        _feedback =
+            'Kalau ${p.conditionLabel.toLowerCase()}, maka apa yang harus dilakukan?';
       });
       widget.controller.speech.speak(_feedback);
     } else {
@@ -383,11 +405,11 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
   }
 
   String _arrowAudioKey(_ArrowDir dir) => switch (dir) {
-        _ArrowDir.up => 'code_atas',
-        _ArrowDir.right => 'code_kanan',
-        _ArrowDir.down => 'code_bawah',
-        _ArrowDir.left => 'code_kiri',
-      };
+    _ArrowDir.up => 'code_atas',
+    _ArrowDir.right => 'code_kanan',
+    _ArrowDir.down => 'code_bawah',
+    _ArrowDir.left => 'code_kiri',
+  };
 
   void _addArrow(_ArrowDir dir) {
     if (_isRunning || _levelWon) return;
@@ -401,7 +423,8 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
     setState(() {
       _program.add(dir);
       _mood = TarsiusMood.calm;
-      _feedback = 'Blok ${dir.label} ditambahkan! Total ${_program.length} langkah.';
+      _feedback =
+          'Blok ${dir.label} ditambahkan! Total ${_program.length} langkah.';
     });
     widget.controller.speech.playGameAudio(_arrowAudioKey(dir), dir.label);
   }
@@ -458,7 +481,9 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
     });
 
     var step = 0;
-    _runTimer = Timer.periodic(const Duration(milliseconds: 420), (timer) {
+    _runTimer = ForegroundTimer.periodic(const Duration(milliseconds: 420), (
+      timer,
+    ) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -480,7 +505,8 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
 
       final dir = _program[step];
       final nextPos = _GridPos(_playerPos.r + dir.dr, _playerPos.c + dir.dc);
-      final outOfBounds = nextPos.r < 0 ||
+      final outOfBounds =
+          nextPos.r < 0 ||
           nextPos.r >= _gridRows ||
           nextPos.c < 0 ||
           nextPos.c >= _gridCols;
@@ -673,8 +699,9 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
                                   TarsiusMascot(
                                     size: 56,
                                     mood: _mood,
-                                    onTap: () => widget.controller.speech
-                                        .speak(_feedback),
+                                    onTap: () => widget.controller.speech.speak(
+                                      _feedback,
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -686,18 +713,18 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
                                           _tab == _CodingTab.ifElse
                                               ? 'Logika Kalau–Maka (${_ifElseIdx + 1}/${_kIfElsePuzzles.length})'
                                               : _currentGridLevel.title,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge,
                                         ),
                                         const SizedBox(height: 2),
                                         Semantics(
                                           liveRegion: true,
                                           child: Text(
                                             _feedback,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
                                           ),
                                         ),
                                       ],
@@ -776,16 +803,14 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
             decoration: BoxDecoration(
               color: isRock
                   ? const Color(0xFFCBD5E1)
-                  : (isGoal
-                      ? const Color(0xFFFFF3BF)
-                      : Colors.white),
+                  : (isGoal ? const Color(0xFFFFF3BF) : Colors.white),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: isPlayer
                     ? const Color(0xFF2EA3F2)
                     : (isGoal
-                        ? const Color(0xFFFFC226)
-                        : const Color(0xFF86EFAC)),
+                          ? const Color(0xFFFFC226)
+                          : const Color(0xFF86EFAC)),
                 width: isPlayer ? 3.2 : 2.0,
               ),
             ),
@@ -793,18 +818,18 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
               child: isPlayer
                   ? const TarsiusMascot(size: 46, mood: TarsiusMood.happy)
                   : isGoal
-                      ? const Icon(
-                          Icons.star_rounded,
-                          color: Color(0xFFFFB703),
-                          size: 42,
-                        )
-                      : isRock
-                          ? const Icon(
-                              Icons.landscape_rounded,
-                              color: Color(0xFF64748B),
-                              size: 36,
-                            )
-                          : null,
+                  ? const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFFFB703),
+                      size: 42,
+                    )
+                  : isRock
+                  ? const Icon(
+                      Icons.landscape_rounded,
+                      color: Color(0xFF64748B),
+                      size: 36,
+                    )
+                  : null,
             ),
           );
         },
@@ -989,8 +1014,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: puzzle.conditionColor,
                   borderRadius: BorderRadius.circular(12),
@@ -1015,8 +1042,10 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
               ),
               const Icon(Icons.arrow_forward_rounded, size: 28),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF24B47E),
                   borderRadius: BorderRadius.circular(12),

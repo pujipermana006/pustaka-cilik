@@ -1,19 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../models/phonics_curriculum.dart';
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import '../widgets/word_illustration.dart';
 
-enum _LessonStage {
-  explore,
-  practice,
-  completed,
-}
+enum _LessonStage { explore, practice, completed }
 
 class LessonPlayScreen extends StatefulWidget {
   const LessonPlayScreen({
@@ -49,7 +44,23 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
 
   List<String> _availableTiles = const [];
   final List<int> _chosenTileIndices = <int>[];
-  Timer? _autoAdvanceTimer;
+  ForegroundTimer? _autoAdvanceTimer;
+  bool _saving = false;
+
+  bool get _guided =>
+      !_answeredCurrentCorrectly && _neededHelpIds.contains(_currentItem.id);
+
+  void _hint() {
+    final item = _currentItem;
+    final word = _isWordBuilderItem(item);
+    final target = word ? item.parts[_chosenTileIndices.length] : item.display;
+    setState(() {
+      _neededHelpIds.add(item.id);
+      _selectedChoice = null;
+      _gentleFeedback = 'Ketuk keping "$target" dengan ikon tangan.';
+    });
+    widget.controller.speech.speakTile(target);
+  }
 
   PhonicsItem get _currentItem => widget.items[_index];
 
@@ -61,8 +72,10 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
 
   void _scheduleAutoAdvance() {
     _autoAdvanceTimer?.cancel();
-    _autoAdvanceTimer = Timer(const Duration(milliseconds: 1850), () {
-      if (mounted && _stage == _LessonStage.practice && _answeredCurrentCorrectly) {
+    _autoAdvanceTimer = ForegroundTimer(const Duration(milliseconds: 1850), () {
+      if (mounted &&
+          _stage == _LessonStage.practice &&
+          _answeredCurrentCorrectly) {
         _advancePractice();
       }
     });
@@ -79,7 +92,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       _stage = _LessonStage.practice;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _prepareCurrentStep(speakPrompt: true);
+      if (mounted) _prepareCurrentStep(speakPrompt: true);
     });
   }
 
@@ -96,16 +109,10 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
         ];
         _chosenTileIndices.clear();
       } else {
-        final raw = <String>[
-          item.display,
-          ...item.distractors.take(2),
-        ];
+        final raw = <String>[item.display, ...item.distractors.take(2)];
         final shift =
             item.id.codeUnits.fold<int>(0, (a, b) => a + b) % raw.length;
-        _choices = [
-          ...raw.sublist(shift),
-          ...raw.sublist(0, shift),
-        ];
+        _choices = [...raw.sublist(shift), ...raw.sublist(0, shift)];
       }
       _selectedChoice = null;
       _answeredCurrentCorrectly = false;
@@ -173,12 +180,9 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
         _selectedChoice = picked;
         _mood = TarsiusMood.calm;
         _gentleFeedback =
-            'Keping itu berbunyi "$picked". Yuk dengar lagi dan cari bunyi "${item.display}". ${item.mouthTip}';
+            'Keping itu berbunyi "$picked". Coba ketuk "${item.display}".';
       });
-      widget.controller.speech.playClip(
-        'sfx_try_again',
-        'Yuk, coba dengar sekali lagi ya, pelan-pelan saja.',
-      );
+      _speakCurrent(slow: true);
     }
   }
 
@@ -190,40 +194,28 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
     if (_chosenTileIndices.length >= item.parts.length) return;
 
     final tappedSyllable = _availableTiles[tileIndex];
-    widget.controller.speech.speakTile(tappedSyllable);
-
+    if (tappedSyllable != item.parts[_chosenTileIndices.length]) {
+      _hint();
+      return;
+    }
     setState(() {
       _chosenTileIndices.add(tileIndex);
       _gentleFeedback = null;
-    });
-
-    if (_chosenTileIndices.length == item.parts.length) {
-      final builtWord =
-          _chosenTileIndices.map((idx) => _availableTiles[idx]).join();
-      if (builtWord == item.display) {
-        setState(() {
-          _answeredCurrentCorrectly = true;
-          _mood = TarsiusMood.happy;
-          _gentleFeedback =
-              'Berhasil dirangkai! ${item.parts.join(" + ")} dibaca "${item.display}".';
-        });
-        widget.controller.speech.playClip(
-          'sfx_word_correct',
-          'Hebat sekali! Kamu berhasil merangkai katanya!',
-        );
-        _scheduleAutoAdvance();
-      } else {
-        _neededHelpIds.add(item.id);
-        setState(() {
-          _mood = TarsiusMood.calm;
-          _gentleFeedback =
-              'Susunan tadi berbunyi "$builtWord". Ketuk tombol Susun Ulang untuk merangkai "${item.display}".';
-        });
-        widget.controller.speech.playClip(
-          'sfx_try_again',
-          'Yuk, coba dengar sekali lagi ya, pelan-pelan saja.',
-        );
+      if (_chosenTileIndices.length == item.parts.length) {
+        _answeredCurrentCorrectly = true;
+        _mood = TarsiusMood.happy;
+        _gentleFeedback =
+            'Berhasil dirangkai! ${item.parts.join(" + ")} dibaca "${item.display}".';
       }
+    });
+    if (_answeredCurrentCorrectly) {
+      widget.controller.speech.playClip(
+        'sfx_word_correct',
+        'Hebat sekali! Kamu berhasil merangkai katanya!',
+      );
+      _scheduleAutoAdvance();
+    } else {
+      widget.controller.speech.speakTile(tappedSyllable);
     }
   }
 
@@ -236,15 +228,8 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
     });
   }
 
-  void _clearBuiltSlots() {
-    if (_answeredCurrentCorrectly) return;
-    setState(() {
-      _chosenTileIndices.clear();
-      _gentleFeedback = null;
-    });
-  }
-
   Future<void> _advancePractice() async {
+    if (_saving || !_answeredCurrentCorrectly) return;
     _autoAdvanceTimer?.cancel();
     if (_index < widget.items.length - 1) {
       setState(() {
@@ -254,13 +239,18 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       return;
     }
 
-    await widget.controller.recordLessonOutcome(
-      lessonId: widget.lessonId,
-      lessonTitle: widget.title,
-      allPracticedItemIds: widget.items.map((e) => e.id).toSet(),
-      neededHelpItemIds: _neededHelpIds,
-      isSmartReview: widget.isSmartReview,
-    );
+    _saving = true;
+    try {
+      await widget.controller.recordLessonOutcome(
+        lessonId: widget.lessonId,
+        lessonTitle: widget.title,
+        allPracticedItemIds: widget.items.map((e) => e.id).toSet(),
+        neededHelpItemIds: _neededHelpIds,
+        isSmartReview: widget.isSmartReview,
+      );
+    } finally {
+      _saving = false;
+    }
 
     if (mounted) {
       setState(() {
@@ -311,11 +301,36 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
             ),
           ],
         ),
+        bottomNavigationBar: _stage != _LessonStage.explore
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  child: Align(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: StoryActionButton(
+                        label: _index < widget.items.length - 1
+                            ? 'Lanjut ke Bunyi Berikutnya'
+                            : 'Lanjut ke Tahap Bermain',
+                        icon: Icons.arrow_forward_rounded,
+                        variant: StoryButtonVariant.accent,
+                        fullWidth: true,
+                        onPressed: _nextExploreStep,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final horizontalPad = constraints.maxWidth >= 640 ? 32.0 : 16.0;
               return SingleChildScrollView(
+                key: ValueKey((_stage, _index)),
+                primary: false,
                 padding: EdgeInsets.fromLTRB(
                   horizontalPad,
                   8,
@@ -335,14 +350,35 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        switch (_stage) {
-                          _LessonStage.explore =>
-                            _buildExploreBody(context, palette),
-                          _LessonStage.practice =>
-                            _buildPracticeBody(context, palette),
-                          _LessonStage.completed =>
-                            _buildCompletedBody(context, palette),
-                        },
+                        TweenAnimationBuilder<double>(
+                          duration: context.reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          tween: Tween(
+                            begin: context.reduceMotion ? 1.0 : .96,
+                            end: 1.0,
+                          ),
+                          curve: Curves.easeOut,
+                          builder: (context, value, child) => Transform.scale(
+                            scale: value,
+                            alignment: Alignment.topCenter,
+                            child: child,
+                          ),
+                          child: switch (_stage) {
+                            _LessonStage.explore => _buildExploreBody(
+                              context,
+                              palette,
+                            ),
+                            _LessonStage.practice => _buildPracticeBody(
+                              context,
+                              palette,
+                            ),
+                            _LessonStage.completed => _buildCompletedBody(
+                              context,
+                              palette,
+                            ),
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -494,8 +530,8 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                       child: Text(
                         item.mouthTip,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: palette.inkPrimary,
-                            ),
+                          color: palette.inkPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -524,16 +560,6 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        StoryActionButton(
-          label: _index < widget.items.length - 1
-              ? 'Lanjut ke Bunyi Berikutnya'
-              : 'Lanjut ke Tahap Bermain',
-          icon: Icons.arrow_forward_rounded,
-          variant: StoryButtonVariant.accent,
-          fullWidth: true,
-          onPressed: _nextExploreStep,
-        ),
       ],
     );
   }
@@ -546,7 +572,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(14),
           decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -565,8 +591,8 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                       children: [
                         Text(
                           isWord
-                              ? 'Ayo susun balok suku kata ini!'
-                              : 'Dengar suaranya, lalu ketuk balok yang benar!',
+                              ? 'Susun suku kata.'
+                              : 'Dengar, lalu pilih bunyinya.',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 6),
@@ -593,20 +619,28 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                 runSpacing: 12,
                 children: [
                   StoryActionButton(
-                    label: isWord ? 'Dengar Kata Utuh' : 'Putar Ulang Bunyi',
+                    label: 'Dengar lagi',
                     icon: Icons.volume_up_rounded,
                     variant: StoryButtonVariant.ocean,
                     onPressed: () => _speakCurrent(slow: false),
                   ),
                   StoryActionButton(
-                    label: isWord ? 'Dengar per Suku Kata' : 'Putar Pelan',
+                    label: 'Pelan',
                     icon: Icons.hearing_rounded,
                     variant: StoryButtonVariant.secondary,
                     onPressed: () => _speakCurrent(slow: true),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 6),
+              if (!_answeredCurrentCorrectly)
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _hint,
+                    icon: const Icon(Icons.touch_app_rounded),
+                    label: const Text('Bantu aku'),
+                  ),
+                ),
               if (isWord)
                 _buildWordBuilderControls(context, palette, item)
               else
@@ -678,11 +712,13 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
         for (final choice in _choices)
           PhonicsTileButton(
             text: choice,
-            minWidth: 118,
-            isSelected:
-                _selectedChoice == choice && !_answeredCurrentCorrectly,
+            minWidth: 78,
+            isHint: _guided && choice == item.display,
+            isSelected: _selectedChoice == choice && !_answeredCurrentCorrectly,
             isCorrect: _answeredCurrentCorrectly && choice == item.display,
-            onPressed: () => _handleChoiceTap(choice),
+            onPressed: _answeredCurrentCorrectly
+                ? null
+                : () => _handleChoiceTap(choice),
             semanticLabel: 'Pilih bunyi $choice',
           ),
       ],
@@ -698,7 +734,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: palette.warmSurface,
             borderRadius: BorderRadius.circular(22),
@@ -706,11 +742,6 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
           ),
           child: Column(
             children: [
-              Text(
-                'Kotak Rangkaian Kata (ketuk balok untuk melepas):',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 14),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -720,7 +751,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                     if (slot < _chosenTileIndices.length)
                       PhonicsTileButton(
                         text: _availableTiles[_chosenTileIndices[slot]],
-                        sublabel: 'Lepas',
+                        sublabel: _answeredCurrentCorrectly ? null : 'Lepas',
                         isCorrect: _answeredCurrentCorrectly,
                         isSelected: !_answeredCurrentCorrectly,
                         onPressed: _answeredCurrentCorrectly
@@ -749,21 +780,14 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                       ),
                 ],
               ),
-              if (_chosenTileIndices.isNotEmpty &&
-                  !_answeredCurrentCorrectly) ...[
-                const SizedBox(height: 14),
-                StoryActionButton(
-                  label: 'Susun Ulang Keping',
-                  icon: Icons.refresh_rounded,
-                  onPressed: _clearBuiltSlots,
-                ),
-              ],
             ],
           ),
         ),
         const SizedBox(height: 18),
         Text(
-          'Ketuk keping suku kata di bawah ini:',
+          _answeredCurrentCorrectly
+              ? item.display
+              : 'Pilih suku kata ${_chosenTileIndices.length + 1}.',
           style: Theme.of(context).textTheme.labelLarge,
           textAlign: TextAlign.center,
         ),
@@ -775,9 +799,16 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
           children: [
             for (var idx = 0; idx < _availableTiles.length; idx++)
               PhonicsTileButton(
+                minWidth: 78,
                 text: _availableTiles[idx],
+                isHint:
+                    _guided &&
+                    !_chosenTileIndices.contains(idx) &&
+                    _availableTiles[idx] ==
+                        item.parts[_chosenTileIndices.length],
                 isSelected: _chosenTileIndices.contains(idx),
-                onPressed: _chosenTileIndices.contains(idx) ||
+                onPressed:
+                    _chosenTileIndices.contains(idx) ||
                         _answeredCurrentCorrectly
                     ? null
                     : () => _handleWordTileTap(idx),
@@ -793,7 +824,6 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
 
   Widget _buildCompletedBody(BuildContext context, AppPalette palette) {
     final total = widget.items.length;
-    final cleanFirstTry = total - _neededHelpIds.length;
 
     return Container(
       padding: const EdgeInsets.all(28),
@@ -827,7 +857,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Hebat! Kamu menyelesaikan $total butir baca ($cleanFirstTry dari $total tepat langsung pada percobaan pertama).',
+            'Hebat! Kamu menuntaskan $total tantangan.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -841,11 +871,11 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                 border: Border.all(color: palette.controlBorder, width: 1.8),
               ),
               child: Text(
-                'Sebanyak ${_neededHelpIds.length} butir disimpan otomatis ke Dermaga Ulang Pintar untuk diulang santai nanti.',
+                'Yuk, main lagi nanti! Ada ${_neededHelpIds.length} latihan di Dermaga Ulang Pintar.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: palette.inkPrimary,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: palette.inkPrimary),
               ),
             ),
           ],

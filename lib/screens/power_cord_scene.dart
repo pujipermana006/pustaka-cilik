@@ -429,24 +429,57 @@ class _RotorState extends State<_Rotor> with SingleTickerProviderStateMixin {
   Duration _previous = Duration.zero;
   double _speed = 0;
   bool _reduce = false;
+  ScrollPosition? _scroll;
+  bool _visible = true;
+  bool _pending = false;
+
+  // Check only on scroll/layout changes, never poll on animation frames.
+  void _checkVisibility() {
+    if (_pending || (!_ticker.isActive && !widget.on)) return;
+    _pending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox;
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null || !box.attached || !box.hasSize) return;
+      final bounds = MatrixUtils.transformRect(
+        box.getTransformTo(viewport),
+        box.paintBounds,
+      );
+      _visible = bounds.overlaps(viewport.paintBounds);
+      _sync();
+    });
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (_scroll != scroll) {
+      _scroll?.removeListener(_checkVisibility);
+      _scroll = scroll;
+      _scroll?.addListener(_checkVisibility);
+    }
     _reduce = context.reduceMotion;
+    MediaQuery.sizeOf(context);
+    _checkVisibility();
     _sync();
   }
 
   @override
   void didUpdateWidget(_Rotor old) {
     super.didUpdateWidget(old);
-    if (old.on != widget.on) _sync();
+    if (old.on != widget.on) {
+      _sync();
+      _checkVisibility();
+    }
   }
 
   void _sync() {
-    if (_reduce) {
+    if (_reduce || !_visible) {
       _ticker.stop();
-      _speed = 0;
+      if (_reduce || !widget.on) _speed = 0;
     } else if (widget.on && !_ticker.isActive) {
       _previous = Duration.zero;
       _ticker.start();
@@ -469,6 +502,7 @@ class _RotorState extends State<_Rotor> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _scroll?.removeListener(_checkVisibility);
     _ticker.dispose();
     _angle.dispose();
     super.dispose();

@@ -1,8 +1,8 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/matching_worksheets.dart';
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
@@ -23,7 +23,7 @@ class MatchingPlaygroundScreen extends StatefulWidget {
 
 class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
   _WorksheetMode _mode = _WorksheetMode.connectLines;
-  Timer? _autoNextTimer;
+  ForegroundTimer? _autoNextTimer;
 
   // Connect-lines worksheet state
   int _worksheetIndex = 0;
@@ -62,7 +62,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
 
   void _scheduleAutoNext(VoidCallback action, {int ms = 1250}) {
     _autoNextTimer?.cancel();
-    _autoNextTimer = Timer(Duration(milliseconds: ms), () {
+    _autoNextTimer = ForegroundTimer(Duration(milliseconds: ms), () {
       if (mounted) {
         action();
       }
@@ -1397,7 +1397,7 @@ class _WorksheetConnectionBoard extends StatelessWidget {
                 rowCount: rowCount,
                 rowHeight: rowHeight,
                 rowGap: _rowGap,
-                connections: matchedConnections,
+                connections: Map.of(matchedConnections),
                 lineColors: lineColors,
               ),
             ),
@@ -1631,5 +1631,10 @@ class _ConnectionLinesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ConnectionLinesPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ConnectionLinesPainter old) =>
+      old.rowCount != rowCount ||
+      old.rowHeight != rowHeight ||
+      old.rowGap != rowGap ||
+      !mapEquals(old.connections, connections) ||
+      !listEquals(old.lineColors, lineColors);
 }

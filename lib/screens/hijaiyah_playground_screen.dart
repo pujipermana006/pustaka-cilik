@@ -1,34 +1,30 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../models/hijaiyah_data.dart';
+import '../services/foreground_timer.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 
-enum _PlaygroundTab {
-  explore,
-  quiz,
-  trace,
-}
+enum _PlaygroundTab { explore, quiz, trace }
 
 class _TraceStroke {
-  _TraceStroke({
-    required this.color,
-    required this.points,
-  });
-
+  _TraceStroke(this.color, this.start)
+    : path = Path()..moveTo(start.dx, start.dy);
   final Color color;
-  final List<Offset> points;
+  final Offset start;
+  final Path path;
+  bool dot = true;
+
+  void extend(Offset point) {
+    dot = false;
+    path.lineTo(point.dx, point.dy);
+  }
 }
 
 class HijaiyahPlaygroundScreen extends StatefulWidget {
-  const HijaiyahPlaygroundScreen({
-    super.key,
-    required this.controller,
-  });
+  const HijaiyahPlaygroundScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -54,12 +50,12 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
 
   // Tracing board state
   final List<_TraceStroke> _strokes = <_TraceStroke>[];
+  final _revision = ValueNotifier<int>(0);
   int _crayonIndex = 0;
   bool _isTouchingTraceCanvas = false;
-  Timer? _autoNextQuizTimer;
+  ForegroundTimer? _autoNextQuizTimer;
 
-  HijaiyahLetter get _selectedLetter =>
-      HijaiyahCatalog.letters[_selectedIndex];
+  HijaiyahLetter get _selectedLetter => HijaiyahCatalog.letters[_selectedIndex];
 
   @override
   void initState() {
@@ -75,6 +71,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
   @override
   void dispose() {
     _autoNextQuizTimer?.cancel();
+    _revision.dispose();
     super.dispose();
   }
 
@@ -93,6 +90,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
     setState(() {
       _selectedIndex = index;
       _strokes.clear();
+      _revision.value++;
     });
     final mode = _tab == _PlaygroundTab.trace ? HarakatMode.base : _harakat;
     _playLetter(HijaiyahCatalog.letters[index], mode: mode);
@@ -146,11 +144,14 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
         'Hore, tepat sekali! Hebat!',
       );
       _autoNextQuizTimer?.cancel();
-      _autoNextQuizTimer = Timer(const Duration(milliseconds: 1950), () {
-        if (mounted && _quizCorrect && _tab == _PlaygroundTab.quiz) {
-          _setupQuizRound(_quizRound + 1, speak: true);
-        }
-      });
+      _autoNextQuizTimer = ForegroundTimer(
+        const Duration(milliseconds: 1950),
+        () {
+          if (mounted && _quizCorrect && _tab == _PlaygroundTab.quiz) {
+            _setupQuizRound(_quizRound + 1, speak: true);
+          }
+        },
+      );
     } else {
       setState(() {
         _quizPickedId = picked.id;
@@ -215,12 +216,18 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
                         _buildModeSwitcher(context),
                         const SizedBox(height: 18),
                         switch (_tab) {
-                          _PlaygroundTab.explore =>
-                            _buildExplorePlayground(context, palette),
-                          _PlaygroundTab.quiz =>
-                            _buildQuizPlayground(context, palette),
-                          _PlaygroundTab.trace =>
-                            _buildTracePlayground(context, palette),
+                          _PlaygroundTab.explore => _buildExplorePlayground(
+                            context,
+                            palette,
+                          ),
+                          _PlaygroundTab.quiz => _buildQuizPlayground(
+                            context,
+                            palette,
+                          ),
+                          _PlaygroundTab.trace => _buildTracePlayground(
+                            context,
+                            palette,
+                          ),
                         },
                       ],
                     ),
@@ -630,18 +637,15 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
                       setState(() {
                         _isTouchingTraceCanvas = true;
                         _strokes.add(
-                          _TraceStroke(
-                            color: activeCrayon,
-                            points: [details.localPosition],
-                          ),
+                          _TraceStroke(activeCrayon, details.localPosition),
                         );
+                        _revision.value++;
                       });
                     },
                     onPointerMove: (details) {
-                      if (_strokes.isEmpty) return;
-                      setState(() {
-                        _strokes.last.points.add(details.localPosition);
-                      });
+                      if (_strokes.isEmpty || !_isTouchingTraceCanvas) return;
+                      _strokes.last.extend(details.localPosition);
+                      _revision.value++;
                     },
                     onPointerUp: (_) {
                       setState(() => _isTouchingTraceCanvas = false);
@@ -670,14 +674,19 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
                                 fontSize: 195,
                                 fontWeight: FontWeight.w800,
                                 height: 1.1,
-                                color: palette.inkPrimary.withValues(alpha: 0.14),
+                                color: palette.inkPrimary.withValues(
+                                  alpha: 0.14,
+                                ),
                               ),
                             ),
                           ),
                           Positioned.fill(
                             child: RepaintBoundary(
                               child: CustomPaint(
-                                painter: _TraceCanvasPainter(strokes: _strokes),
+                                painter: _TraceCanvasPainter(
+                                  _strokes,
+                                  _revision,
+                                ),
                               ),
                             ),
                           ),
@@ -736,13 +745,17 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
               StoryActionButton(
                 label: 'Hapus Papan',
                 icon: Icons.cleaning_services_rounded,
-                onPressed: () => setState(() => _strokes.clear()),
+                onPressed: () {
+                  _strokes.clear();
+                  _revision.value++;
+                },
               ),
               StoryActionButton(
                 label: 'Huruf Sebelumnya',
                 icon: Icons.chevron_left_rounded,
                 onPressed: () {
-                  final prev = (_selectedIndex - 1 + HijaiyahCatalog.letters.length) %
+                  final prev =
+                      (_selectedIndex - 1 + HijaiyahCatalog.letters.length) %
                       HijaiyahCatalog.letters.length;
                   _selectLetter(prev);
                 },
@@ -936,11 +949,7 @@ class _HijaiyahQuizTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: lip, width: 2.6),
             boxShadow: [
-              BoxShadow(
-                color: lip,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
+              BoxShadow(color: lip, offset: const Offset(0, 6), blurRadius: 0),
             ],
           ),
           child: Text(
@@ -960,14 +969,14 @@ class _HijaiyahQuizTile extends StatelessWidget {
 }
 
 class _TraceCanvasPainter extends CustomPainter {
-  const _TraceCanvasPainter({required this.strokes});
+  _TraceCanvasPainter(this.strokes, this.revision) : super(repaint: revision);
+  final ValueNotifier<int> revision;
 
   final List<_TraceStroke> strokes;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final stroke in strokes) {
-      if (stroke.points.isEmpty) continue;
       final paint = Paint()
         ..color = stroke.color
         ..strokeWidth = 14
@@ -975,20 +984,15 @@ class _TraceCanvasPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..style = PaintingStyle.stroke;
 
-      if (stroke.points.length == 1) {
-        canvas.drawCircle(stroke.points.first, 7, Paint()..color = stroke.color);
-        continue;
+      if (stroke.dot) {
+        canvas.drawCircle(stroke.start, 7, Paint()..color = stroke.color);
+      } else {
+        canvas.drawPath(stroke.path, paint);
       }
-
-      final path = Path()
-        ..moveTo(stroke.points.first.dx, stroke.points.first.dy);
-      for (var i = 1; i < stroke.points.length; i++) {
-        path.lineTo(stroke.points[i].dx, stroke.points[i].dy);
-      }
-      canvas.drawPath(path, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _TraceCanvasPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _TraceCanvasPainter old) =>
+      old.revision != revision || old.strokes != strokes;
 }
