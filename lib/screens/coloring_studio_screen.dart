@@ -188,7 +188,7 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
               },
             ),
           ),
-          title: const Text('Sanggar Mewarnai'),
+          title: const Text('Sanggar Mewarnai', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -231,10 +231,7 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
   }
 
   Widget _buildCategorySwitcher() {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.center,
+    return StoryModes(
       children: [
         StoryActionButton(
           label: 'Pemandangan',
@@ -307,11 +304,7 @@ class _ColoringStudioScreenState extends State<ColoringStudioScreen> {
 
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.controlBorder, width: 2),
-      ),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -480,7 +473,7 @@ class _PageThumbnail extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            width: 160,
+            width: MediaQuery.sizeOf(context).width < 540 ? (MediaQuery.sizeOf(context).width - 56) / 3 : 160,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: palette.elevatedSurface,
@@ -512,7 +505,7 @@ class _PageThumbnail extends StatelessWidget {
                   Text(
                     page.title,
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,

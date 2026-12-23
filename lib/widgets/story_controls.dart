@@ -2,14 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-enum StoryButtonVariant {
-  accent,
-  jungle,
-  ocean,
-  coral,
-  secondary,
-  danger,
-}
+enum StoryButtonVariant { accent, jungle, ocean, coral, secondary, danger }
 
 class StoryActionButton extends StatefulWidget {
   const StoryActionButton({
@@ -38,6 +31,7 @@ class StoryActionButton extends StatefulWidget {
 class _StoryActionButtonState extends State<StoryActionButton> {
   bool _pressed = false;
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +55,11 @@ class _StoryActionButtonState extends State<StoryActionButton> {
       case StoryButtonVariant.ocean:
         bg = palette.oceanBlue;
         shadow = palette.oceanShadow;
-        fg = Colors.white;
+        fg = isDark ? palette.paperBackground : Colors.white;
       case StoryButtonVariant.coral:
         bg = palette.coralRed;
         shadow = palette.coralShadow;
-        fg = Colors.white;
+        fg = isDark ? palette.paperBackground : Colors.white;
       case StoryButtonVariant.secondary:
         bg = palette.elevatedSurface;
         shadow = palette.controlBorder;
@@ -83,16 +77,19 @@ class _StoryActionButtonState extends State<StoryActionButton> {
     }
 
     final pressOffset = (_pressed && enabled) ? 3.5 : 0.0;
-    final bottomLip = (_pressed && enabled) ? 1.5 : 5.0;
+    final bottomLip = (_pressed && enabled) ? 0.5 : 3.5;
 
     return Semantics(
       button: true,
       enabled: enabled,
+      onTap: widget.onPressed,
       label: widget.semanticLabel ?? widget.label,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor:
-            enabled ? SystemMouseCursors.click : SystemMouseCursors.forbidden,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.forbidden,
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
         onShowHoverHighlight: (v) => setState(() => _hovered = v),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
@@ -113,7 +110,7 @@ class _StoryActionButtonState extends State<StoryActionButton> {
             constraints: const BoxConstraints(minHeight: 54, minWidth: 54),
             margin: EdgeInsets.only(top: pressOffset),
             padding: widget.leading == null
-                ? const EdgeInsets.symmetric(horizontal: 22, vertical: 14)
+                ? const EdgeInsets.symmetric(horizontal: 18, vertical: 12)
                 : const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
             decoration: BoxDecoration(
               color: _hovered && enabled
@@ -121,7 +118,9 @@ class _StoryActionButtonState extends State<StoryActionButton> {
                   : bg,
               borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
               border: Border.all(
-                color: shadow.withValues(alpha: 0.65),
+                color: _focused
+                    ? palette.focusRing
+                    : shadow.withValues(alpha: 0.48),
                 width: 2,
               ),
               boxShadow: [
@@ -134,8 +133,9 @@ class _StoryActionButtonState extends State<StoryActionButton> {
             ),
             child: ExcludeSemantics(
               child: Row(
-                mainAxisSize:
-                    widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisSize: widget.fullWidth
+                    ? MainAxisSize.max
+                    : MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (widget.leading != null || widget.icon != null) ...[
@@ -158,6 +158,94 @@ class _StoryActionButtonState extends State<StoryActionButton> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keep mode choices visible together above the activity on narrow screens.
+class StoryModes extends StatelessWidget {
+  const StoryModes({super.key, required this.children});
+  final List<StoryActionButton> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= 700) {
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: children,
+          );
+        }
+        final columns =
+            children.length == 4 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18
+            ? 2
+            : children.length;
+        final width = (box.maxWidth - (columns - 1) * 8) / columns;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final choice in children)
+              SizedBox(width: width, child: _choice(context, choice, palette)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _choice(
+    BuildContext context,
+    StoryActionButton choice,
+    AppPalette palette,
+  ) {
+    final selected = choice.variant != StoryButtonVariant.secondary;
+    return Semantics(
+      selected: selected,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: selected
+              ? palette.junglePrimary
+              : palette.elevatedSurface,
+          foregroundColor: selected
+              ? palette.onJunglePrimary
+              : palette.inkPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 0,
+        ),
+        onPressed: choice.onPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(choice.icon, size: 22),
+            const SizedBox(height: 3),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.textScalerOf(context).scale(32),
+              ),
+              child: Center(
+                child: Text(
+                  choice.label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -197,6 +285,7 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final enabled = widget.onPressed != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final lower = widget.text.trim().toLowerCase();
 
     Color bg;
@@ -214,11 +303,11 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
     } else if (lower.length == 1 && _vowels.contains(lower)) {
       bg = palette.coralRed;
       lip = palette.coralShadow;
-      fg = Colors.white;
+      fg = isDark ? palette.paperBackground : Colors.white;
     } else if (lower.length == 1) {
       bg = palette.oceanBlue;
       lip = palette.oceanShadow;
-      fg = Colors.white;
+      fg = isDark ? palette.paperBackground : Colors.white;
     } else {
       bg = palette.elevatedSurface;
       lip = palette.controlBorder;
@@ -235,8 +324,9 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
       label: widget.semanticLabel ?? 'Keping baca ${widget.text}',
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor:
-            enabled ? SystemMouseCursors.click : SystemMouseCursors.forbidden,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.forbidden,
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
@@ -261,10 +351,7 @@ class _PhonicsTileButtonState extends State<PhonicsTileButton> {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: lip.withValues(alpha: 0.7),
-                width: 2.2,
-              ),
+              border: Border.all(color: lip.withValues(alpha: 0.7), width: 2.2),
               boxShadow: [
                 BoxShadow(
                   color: lip,

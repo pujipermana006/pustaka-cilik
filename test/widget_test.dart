@@ -30,7 +30,7 @@ void main() {
       await pumpFrame(tester);
 
       expect(
-        find.text('Belum ada profil anak di perangkat ini'),
+        find.text('Siapa namamu?'),
         findsOneWidget,
       );
       expect(find.text('Mode Malam'), findsOneWidget);
@@ -42,8 +42,8 @@ void main() {
       await pumpFrame(tester);
       expect(controller.isDarkMode, isFalse);
 
-      await tester.ensureVisible(find.text('Simpan Profil dan Buka Peta Pulau'));
-      await tester.tap(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await tester.ensureVisible(find.text('Mulai bermain'));
+      await tester.tap(find.text('Mulai bermain'));
       await pumpFrame(tester);
       expect(
         find.text('Tuliskan nama panggilan anak minimal 2 huruf.'),
@@ -55,11 +55,11 @@ void main() {
       await tester.ensureVisible(find.text('6-7 tahun'));
       await tester.tap(find.text('6-7 tahun'));
       await pumpFrame(tester);
-      await tester.ensureVisible(find.text('Simpan Profil dan Buka Peta Pulau'));
-      await tester.tap(find.text('Simpan Profil dan Buka Peta Pulau'));
+      await tester.ensureVisible(find.text('Mulai bermain'));
+      await tester.tap(find.text('Mulai bermain'));
       await pumpFrame(tester);
 
-      expect(find.textContaining('Pembaca: Rani'), findsOneWidget);
+      expect(find.textContaining('Hai, Rani!'), findsOneWidget);
       expect(find.text('Mulai Pos Bunyi Vokal'), findsOneWidget);
 
       await tester.tap(find.text('Mulai Pos Bunyi Vokal'));
@@ -181,10 +181,10 @@ void main() {
       await pumpFrame(tester);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Ulang Pintar'));
+      await tester.tap(find.text('Ulang'));
       await pumpFrame(tester);
       expect(find.text('Dermaga Ulang Pintar'), findsOneWidget);
-      await tester.tap(find.text('Peta Pulau'));
+      await tester.tap(find.text('Peta'));
       await pumpFrame(tester);
 
       tester.view.physicalSize = const Size(800, 1024);
@@ -283,8 +283,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Playground Hijaiyah'));
-      await tester.tap(find.text('Buka Playground Hijaiyah'));
+      await tester.ensureVisible(find.text('Taman Hijaiyah'));
+      await tester.tap(find.text('Taman Hijaiyah'));
       await pumpFrame(tester);
 
       expect(find.text('Taman Hijaiyah'), findsWidgets);
@@ -332,8 +332,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Main Worksheet Cocokkan'));
-      await tester.tap(find.text('Main Worksheet Cocokkan'));
+      await tester.ensureVisible(find.text('Cocokkan Gambar'));
+      await tester.tap(find.text('Cocokkan Gambar'));
       await pumpFrame(tester);
 
       expect(find.text('Lembar Cocokkan & STEM'), findsWidgets);
@@ -403,11 +403,11 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Latihan Tracing Alfabet A-Z'));
-      await tester.tap(find.text('Latihan Tracing Alfabet A-Z'));
+      await tester.ensureVisible(find.text('Menulis Huruf'));
+      await tester.tap(find.text('Menulis Huruf'));
       await pumpFrame(tester);
 
-      expect(find.text('Taman Alfabet & Tracing'), findsWidgets);
+      expect(find.text('Menulis Huruf'), findsWidgets);
       expect(find.text('Huruf A untuk Apel'), findsOneWidget);
       expect(find.textContaining('Ini huruf A (Apel)'), findsOneWidget);
 
@@ -441,8 +441,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Kebun Angka 0-10'));
-      await tester.tap(find.text('Buka Kebun Angka 0-10'));
+      await tester.ensureVisible(find.text('Kebun Angka'));
+      await tester.tap(find.text('Kebun Angka'));
       await pumpFrame(tester);
 
       expect(find.text('Kebun Angka 0-10'), findsWidgets);
@@ -493,8 +493,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Sanggar Mewarnai'));
-      await tester.tap(find.text('Buka Sanggar Mewarnai'));
+      await tester.ensureVisible(find.text('Sanggar Mewarnai'));
+      await tester.tap(find.text('Sanggar Mewarnai'));
       await pumpFrame(tester);
       expect(find.text('Sanggar Mewarnai'), findsWidgets);
       expect(find.text('0/14 Bagian'), findsOneWidget);
@@ -545,8 +545,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Sanggar Mewarnai'));
-      await tester.tap(find.text('Buka Sanggar Mewarnai'));
+      await tester.ensureVisible(find.text('Sanggar Mewarnai'));
+      await tester.tap(find.text('Sanggar Mewarnai'));
       await pumpFrame(tester);
 
       // Contoh Warna preview is always visible directly without toggling a button
@@ -616,8 +616,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Main Kartu Memori'));
-      await tester.tap(find.text('Main Kartu Memori'));
+      await tester.ensureVisible(find.text('Kartu Memori'));
+      await tester.tap(find.text('Kartu Memori'));
       await pumpFrame(tester);
 
       expect(find.text('Rumah Kartu Memori'), findsWidgets);
@@ -668,8 +668,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Dapur Cilik'));
-      await tester.tap(find.text('Buka Dapur Cilik'));
+      await tester.ensureVisible(find.text('Dapur Cilik'));
+      await tester.tap(find.text('Dapur Cilik'));
       await pumpFrame(tester);
 
       expect(find.text('Dapur Cilik'), findsWidgets);
@@ -735,14 +735,19 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Rumah Pintar'));
-      await tester.tap(find.text('Buka Rumah Pintar'));
+      await tester.ensureVisible(find.text('Rumah Pintar'));
+      await tester.tap(find.text('Rumah Pintar'));
       await pumpFrame(tester);
 
       expect(find.text('Rumah Pintar'), findsWidgets);
       expect(find.text('Status: MATI'), findsOneWidget);
 
       // Turn on Lampu via Saklar Dinding
+      final plug = find.byKey(const ValueKey('power-plug'));
+      final outlet = find.byKey(const ValueKey('power-outlet'));
+      await tester.ensureVisible(plug);
+      await tester.drag(plug, tester.getCenter(outlet) - tester.getCenter(plug));
+      await pumpFrame(tester);
       await tester.ensureVisible(find.text('Tekan Saklar Dinding'));
       await tester.tap(find.text('Tekan Saklar Dinding'));
       await pumpFrame(tester);
@@ -795,8 +800,8 @@ void main() {
       await tester.pumpWidget(PustakaCilikApp(controller: controller));
       await pumpFrame(tester);
 
-      await tester.ensureVisible(find.text('Buka Lab Koding'));
-      await tester.tap(find.text('Buka Lab Koding'));
+      await tester.ensureVisible(find.text('Lab Koding'));
+      await tester.tap(find.text('Lab Koding'));
       await pumpFrame(tester);
 
       expect(find.text('Lab Koding Cilik'), findsWidgets);

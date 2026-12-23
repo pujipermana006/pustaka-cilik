@@ -63,6 +63,15 @@ flutter:
     - assets/audio/buses/
     - assets/audio/games/
     - assets/images/cooking/3d/
+    - assets/images/story/
+    - assets/images/words/
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+    - family: Noto Naskh Arabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -21,6 +21,10 @@ class PhonicsItem {
   final String spokenPrompt;
   final String phoneticHint;
   final String anchorWord;
+
+  // In word-building lessons the anchor is a clue, not the pictured noun.
+  String get pictureWord => id.startsWith('kata_') ? display : anchorWord;
+
   final String mouthTip;
   // Used in Pulau Suku Kata (consonant + vowel) and Pulau Kata (ordered syllables).
   final List<String> parts;

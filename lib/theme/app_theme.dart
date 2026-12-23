@@ -55,30 +55,30 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color focusRing;
 
   static const light = AppPalette(
-    skyTop: Color(0xFFC9EEFF),
-    skyBottom: Color(0xFFFFF8E6),
-    paperBackground: Color(0xFFFFF8EA),
-    warmSurface: Color(0xFFFFF0D4),
-    elevatedSurface: Color(0xFFFFFFFF),
-    inkPrimary: Color(0xFF2B221A),
-    inkSecondary: Color(0xFF6B5B4D),
-    controlBorder: Color(0xFFE6D5B8),
-    junglePrimary: Color(0xFF24B47E),
-    jungleShadow: Color(0xFF17845A),
-    onJunglePrimary: Color(0xFFFFFFFF),
-    oceanBlue: Color(0xFF2EA3F2),
-    oceanShadow: Color(0xFF1A77B8),
-    coralRed: Color(0xFFFF6B6B),
-    coralShadow: Color(0xFFD64545),
-    terracottaSecondary: Color(0xFFFF8A4C),
-    onTerracottaSecondary: Color(0xFFFFFFFF),
-    mangoAccent: Color(0xFFFFC226),
-    mangoShadow: Color(0xFFD49200),
-    onMangoAccent: Color(0xFF3A2500),
-    mangoBorder: Color(0xFFD49200),
-    berryPurple: Color(0xFF8B6CF6),
-    berryShadow: Color(0xFF6242CE),
-    focusRing: Color(0xFF2EA3F2),
+    skyTop: Color(0xFFD9F3F2),
+    skyBottom: Color(0xFFFFF9E9),
+    paperBackground: Color(0xFFFFF8E8),
+    warmSurface: Color(0xFFF7F1DF),
+    elevatedSurface: Color(0xFFFFFEF9),
+    inkPrimary: Color(0xFF203D38),
+    inkSecondary: Color(0xFF516760),
+    controlBorder: Color(0xFFDCDCCB),
+    junglePrimary: Color(0xFF146A58),
+    jungleShadow: Color(0xFF104E43),
+    onJunglePrimary: Color(0xFFFFFEF9),
+    oceanBlue: Color(0xFF236C97),
+    oceanShadow: Color(0xFF164967),
+    coralRed: Color(0xFFB54237),
+    coralShadow: Color(0xFF8F3327),
+    terracottaSecondary: Color(0xFFAB501F),
+    onTerracottaSecondary: Color(0xFFFFFEF9),
+    mangoAccent: Color(0xFFFFC34E),
+    mangoShadow: Color(0xFFD08B2F),
+    onMangoAccent: Color(0xFF412805),
+    mangoBorder: Color(0xFFD08B2F),
+    berryPurple: Color(0xFF71519A),
+    berryShadow: Color(0xFF513575),
+    focusRing: Color(0xFF236C97),
   );
 
   static const dark = AppPalette(
@@ -183,10 +183,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
       oceanShadow: Color.lerp(oceanShadow, other.oceanShadow, t)!,
       coralRed: Color.lerp(coralRed, other.coralRed, t)!,
       coralShadow: Color.lerp(coralShadow, other.coralShadow, t)!,
-      terracottaSecondary:
-          Color.lerp(terracottaSecondary, other.terracottaSecondary, t)!,
-      onTerracottaSecondary:
-          Color.lerp(onTerracottaSecondary, other.onTerracottaSecondary, t)!,
+      terracottaSecondary: Color.lerp(
+        terracottaSecondary,
+        other.terracottaSecondary,
+        t,
+      )!,
+      onTerracottaSecondary: Color.lerp(
+        onTerracottaSecondary,
+        other.onTerracottaSecondary,
+        t,
+      )!,
       mangoAccent: Color.lerp(mangoAccent, other.mangoAccent, t)!,
       mangoShadow: Color.lerp(mangoShadow, other.mangoShadow, t)!,
       onMangoAccent: Color.lerp(onMangoAccent, other.onMangoAccent, t)!,
@@ -200,8 +206,24 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
 class AppTheme {
   static const double cardRadius = 26;
-  static const double buttonRadius = 20;
+  static const double buttonRadius = 17;
   static const double chipRadius = 14;
+
+  static BoxDecoration paper(AppPalette palette) => BoxDecoration(
+    color: palette.elevatedSurface,
+    borderRadius: BorderRadius.circular(cardRadius),
+    boxShadow: [
+      BoxShadow(
+        color: palette.jungleShadow.withValues(alpha: 0.09),
+        blurRadius: 30,
+        offset: const Offset(0, 12),
+      ),
+      BoxShadow(
+        color: palette.controlBorder.withValues(alpha: 0.65),
+        offset: const Offset(0, 3),
+      ),
+    ],
+  );
 
   static ThemeData buildLight() => _build(AppPalette.light, Brightness.light);
   static ThemeData buildDark() => _build(AppPalette.dark, Brightness.dark);
@@ -212,7 +234,9 @@ class AppTheme {
       primary: palette.junglePrimary,
       onPrimary: palette.onJunglePrimary,
       secondary: palette.oceanBlue,
-      onSecondary: Colors.white,
+      onSecondary: brightness == Brightness.light
+          ? Colors.white
+          : palette.paperBackground,
       error: brightness == Brightness.light
           ? const Color(0xFFD93838)
           : const Color(0xFFFF8F8F),
@@ -230,14 +254,8 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.paperBackground,
       extensions: [palette],
-      fontFamilyFallback: const [
-        'Nunito',
-        'Fredoka',
-        'Quicksand',
-        'Avenir Next Rounded',
-        'Arial Rounded MT Bold',
-        'sans-serif',
-      ],
+      fontFamily: 'Nunito',
+      fontFamilyFallback: const ['Noto Naskh Arabic'],
       textTheme: TextTheme(
         headlineLarge: TextStyle(
           fontSize: 32,
@@ -289,12 +307,22 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleSpacing: 6,
+        toolbarHeight: 64,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Nunito',
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          color: palette.inkPrimary,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.elevatedSurface,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
         hintStyle: TextStyle(color: palette.inkSecondary),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(buttonRadius),

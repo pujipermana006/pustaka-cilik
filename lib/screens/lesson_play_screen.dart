@@ -295,6 +295,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
           ),
           title: Text(
             widget.title,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
@@ -362,18 +363,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.controlBorder, width: 2.4),
-            boxShadow: [
-              BoxShadow(
-                color: palette.controlBorder,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             children: [
               Row(
@@ -427,7 +417,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        WordPictureBadge(itemId: item.id, size: 84),
+                        WordPictureBadge(word: item.pictureWord, size: 84),
                         Text(
                           item.display,
                           textAlign: TextAlign.center,
@@ -452,7 +442,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
               if (item.parts.length >= 2) ...[
                 const SizedBox(height: 20),
                 Text(
-                  'Ketuk balok huruf untuk mendengar bunyinya:',
+                  'Ketuk huruf untuk mendengar bunyinya.',
                   style: Theme.of(context).textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
@@ -557,18 +547,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.controlBorder, width: 2.4),
-            boxShadow: [
-              BoxShadow(
-                color: palette.controlBorder,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -593,7 +572,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            WordPictureBadge(itemId: item.id, size: 42),
+                            WordPictureBadge(word: item.pictureWord, size: 42),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -818,18 +797,7 @@ class _LessonPlayScreenState extends State<LessonPlayScreen> {
 
     return Container(
       padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.mangoShadow, width: 2.6),
-        boxShadow: [
-          BoxShadow(
-            color: palette.mangoShadow,
-            offset: const Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

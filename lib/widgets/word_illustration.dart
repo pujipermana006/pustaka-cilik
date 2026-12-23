@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/phonics_curriculum.dart';
 
 class IslandSceneBanner extends StatelessWidget {
-  const IslandSceneBanner({
-    super.key,
-    required this.kind,
-    this.height = 104,
-  });
+  const IslandSceneBanner({super.key, required this.kind, this.height = 104});
 
   final IslandKind kind;
   final double height;
@@ -193,140 +189,42 @@ class _IslandScenePainter extends CustomPainter {
   }
 }
 
+/// The same picture accompanies a word in reading, tracing and memory games.
 class WordPictureBadge extends StatelessWidget {
-  const WordPictureBadge({
-    super.key,
-    required this.itemId,
-    this.size = 76,
-  });
+  const WordPictureBadge({super.key, required this.word, this.size = 76});
 
-  final String itemId;
+  final String word;
   final double size;
+
+  static String assetFor(String word) => switch (word.toLowerCase()) {
+    'rumah' => 'assets/images/story/smartHome.webp',
+    'tarsius' => 'assets/images/story/happy.webp',
+    'susu' ||
+    'nasi' ||
+    'mangga' ||
+    'pisang' ||
+    'wortel' => 'assets/images/cooking/3d/ing_${word.toLowerCase()}.webp',
+    _ => 'assets/images/words/${word.toLowerCase()}.webp',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final spec = _resolveSpec(itemId);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: spec.bg,
-        borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(
-          color: spec.accent.withValues(alpha: 0.45),
-          width: 3,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: spec.accent.withValues(alpha: 0.22),
-            offset: const Offset(0, 5),
-            blurRadius: 0,
+    return SizedBox.square(
+      dimension: size,
+      child: switch (word) {
+        'kiri' => Icon(Icons.arrow_back_rounded, size: size * .9),
+        'biru' => const DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color(0xff1672ee),
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
-      child: Icon(
-        spec.icon,
-        size: size * 0.54,
-        color: spec.accent,
-      ),
+        ),
+        _ => Image.asset(
+          assetFor(word),
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+      },
     );
   }
-
-  _PictureSpec _resolveSpec(String id) {
-    switch (id) {
-      case 'vokal_a':
-        return const _PictureSpec(
-            Icons.cruelty_free_rounded, Color(0xFFFFECE6), Color(0xFFE85D04));
-      case 'vokal_i':
-        return const _PictureSpec(
-            Icons.set_meal_rounded, Color(0xFFE3F5FF), Color(0xFF1982C4));
-      case 'vokal_u':
-        return const _PictureSpec(
-            Icons.water_rounded, Color(0xFFE0F7FA), Color(0xFF0096C7));
-      case 'vokal_e':
-        return const _PictureSpec(
-            Icons.flutter_dash_rounded, Color(0xFFFFF4D6), Color(0xFFD97706));
-      case 'vokal_o':
-        return const _PictureSpec(
-            Icons.waves_rounded, Color(0xFFE3F2FD), Color(0xFF1D4ED8));
-      case 'konsonan_b':
-      case 'kata_bola':
-        return const _PictureSpec(
-            Icons.sports_soccer_rounded, Color(0xFFE8F5E9), Color(0xFF1E8E3E));
-      case 'konsonan_m':
-        return const _PictureSpec(
-            Icons.spa_rounded, Color(0xFFFFF3CD), Color(0xFFD97706));
-      case 'konsonan_p':
-      case 'suku_po':
-        return const _PictureSpec(
-            Icons.park_rounded, Color(0xFFE6F9EF), Color(0xFF15803D));
-      case 'konsonan_d':
-        return const _PictureSpec(
-            Icons.eco_rounded, Color(0xFFE6F9EF), Color(0xFF16A34A));
-      case 'konsonan_k':
-      case 'kata_kuda':
-      case 'suku_ku':
-        return const _PictureSpec(
-            Icons.pets_rounded, Color(0xFFFFEFE0), Color(0xFFC2410C));
-      case 'konsonan_l':
-        return const _PictureSpec(
-            Icons.sailing_rounded, Color(0xFFE0F2FE), Color(0xFF0284C7));
-      case 'konsonan_n':
-      case 'kata_nasi':
-        return const _PictureSpec(
-            Icons.rice_bowl_rounded, Color(0xFFFFF7D6), Color(0xFFB45309));
-      case 'konsonan_s':
-        return const _PictureSpec(
-            Icons.bug_report_rounded, Color(0xFFFFE4E6), Color(0xFFE11D48));
-      case 'konsonan_t':
-        return const _PictureSpec(
-            Icons.forest_rounded, Color(0xFFE6F9EF), Color(0xFF0F766E));
-      case 'kata_buku':
-      case 'suku_bu':
-        return const _PictureSpec(
-            Icons.menu_book_rounded, Color(0xFFEDE9FE), Color(0xFF6D28D9));
-      case 'kata_baju':
-        return const _PictureSpec(
-            Icons.checkroom_rounded, Color(0xFFFFE4EC), Color(0xFFDB2777));
-      case 'kata_meja':
-        return const _PictureSpec(
-            Icons.table_restaurant_rounded, Color(0xFFFFEDD5), Color(0xFFB45309));
-      case 'kata_mata':
-      case 'suku_ma':
-        return const _PictureSpec(
-            Icons.visibility_rounded, Color(0xFFE0F2FE), Color(0xFF0369A1));
-      case 'kata_kaki':
-      case 'suku_ka':
-        return const _PictureSpec(
-            Icons.directions_walk_rounded, Color(0xFFE6F9EF), Color(0xFF15803D));
-      case 'kata_susu':
-      case 'suku_su':
-      case 'suku_mi':
-        return const _PictureSpec(
-            Icons.local_cafe_rounded, Color(0xFFF3E8FF), Color(0xFF7E22CE));
-      case 'kata_sapi':
-      case 'suku_sa':
-        return const _PictureSpec(
-            Icons.agriculture_rounded, Color(0xFFFFEDD5), Color(0xFFEA580C));
-      case 'kata_padi':
-      case 'suku_pa':
-        return const _PictureSpec(
-            Icons.grass_rounded, Color(0xFFFEF9C3), Color(0xFFA16207));
-      case 'kata_batu':
-      case 'suku_ba':
-        return const _PictureSpec(
-            Icons.landscape_rounded, Color(0xFFF1F5F9), Color(0xFF475569));
-      default:
-        return const _PictureSpec(
-            Icons.auto_stories_rounded, Color(0xFFFFF3CD), Color(0xFFD97706));
-    }
-  }
-}
-
-class _PictureSpec {
-  const _PictureSpec(this.icon, this.bg, this.accent);
-
-  final IconData icon;
-  final Color bg;
-  final Color accent;
 }

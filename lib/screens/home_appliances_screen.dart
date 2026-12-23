@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
+
+part 'power_cord_scene.dart';
 
 enum _HomeMode { explore, quiz }
 
@@ -51,6 +55,11 @@ class _ApplianceSpec {
   final Color accentColor;
   final IconData icon;
   final List<String> quizOptionIds;
+
+  bool get usesPlug =>
+      id == _ApplianceId.fan ||
+      id == _ApplianceId.lamp ||
+      id == _ApplianceId.tv;
 }
 
 const Map<String, _ToolOption> _kTools = {
@@ -136,7 +145,7 @@ const List<_ApplianceSpec> _kAppliances = [
     name: 'Kipas Angin',
     controllerToolId: 'tombol_kipas',
     controllerLabel: 'Tekan Tombol Kipas',
-    howToTurnOn: 'Supaya kipas angin berputar, kita tekan tombol angka pada kipas!',
+    howToTurnOn: 'Tekan tombol kipas agar baling-baling berputar!',
     onFeedback: 'Wuuush! Kipas angin berputar, udaranya jadi sejuk!',
     offFeedback: 'Kipas angin berhenti berputar dan mati.',
     safetyTip: 'Jangan pernah memasukkan jari ke baling-baling kipas ya!',
@@ -162,7 +171,8 @@ const List<_ApplianceSpec> _kAppliances = [
     name: 'Keran Air',
     controllerToolId: 'tuas_keran',
     controllerLabel: 'Putar Tuas Keran',
-    howToTurnOn: 'Supaya air mengalir untuk cuci tangan, kita putar tuas keran!',
+    howToTurnOn:
+        'Supaya air mengalir untuk cuci tangan, kita putar tuas keran!',
     onFeedback: 'Krucuk-krucuk! Air bersih mengalir, ayo cuci tangan!',
     offFeedback: 'Keran air ditutup rapat agar air tidak terbuang.',
     safetyTip: 'Selalu tutup keran rapat setelah selesai mencuci tangan.',
@@ -176,7 +186,8 @@ const List<_ApplianceSpec> _kAppliances = [
     controllerToolId: 'tombol_senter',
     controllerLabel: 'Geser Tombol Senter',
     howToTurnOn: 'Supaya senter menyala saat gelap, kita geser tombol senter!',
-    onFeedback: 'Cring! Senter menyala terang membantu melihat di tempat gelap!',
+    onFeedback:
+        'Cring! Senter menyala terang membantu melihat di tempat gelap!',
     offFeedback: 'Senter dimatikan agar baterainya tetap awet.',
     safetyTip: 'Jangan menyorot cahaya senter langsung ke mata teman ya!',
     accentColor: Color(0xFFFF8A4C),
@@ -186,10 +197,7 @@ const List<_ApplianceSpec> _kAppliances = [
 ];
 
 class HomeAppliancesScreen extends StatefulWidget {
-  const HomeAppliancesScreen({
-    super.key,
-    required this.controller,
-  });
+  const HomeAppliancesScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -209,8 +217,50 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
   int _quizScore = 0;
   String? _wrongToolId;
   TarsiusMood _mood = TarsiusMood.happy;
-  String _feedback =
-      'Ketuk alat pengendalinya untuk melihat cara menyalakan benda di rumah!';
+  final _connected = <_ApplianceId>{};
+  static const _plugHint =
+      'Di layar, geser steker kuning ke stopkontak. Di rumah, minta bantuan orang dewasa, ya!';
+  String _feedback = _plugHint;
+
+  bool get _needsPlug =>
+      _mode == _HomeMode.explore &&
+      _currentAppliance.usesPlug &&
+      !_connected.contains(_currentAppliance.id);
+
+  String get _exploreHint => _needsPlug
+      ? _plugHint
+      : _isCurrentOn
+      ? _currentAppliance.onFeedback
+      : _currentAppliance.howToTurnOn;
+
+  void _guide() {
+    if (_needsPlug) {
+      widget.controller.speech.speak(_feedback);
+      return;
+    }
+    final clip = _isCurrentOn ? 'on' : 'how';
+    widget.controller.speech.playGameAudio(
+      '${_prefixFor(_currentAppliance.id)}_$clip',
+      _feedback,
+    );
+  }
+
+  void _setConnection(bool connected) {
+    final app = _currentAppliance;
+    if (_mode != _HomeMode.explore || !app.usesPlug || _isCurrentOn) return;
+    setState(() {
+      if (connected) {
+        _connected.add(app.id);
+      } else {
+        _connected.remove(app.id);
+      }
+      _mood = connected ? TarsiusMood.happy : TarsiusMood.speaking;
+      _feedback = connected
+          ? 'Kabel tersambung! Sekarang, ${app.controllerLabel.toLowerCase()}.'
+          : _plugHint;
+    });
+    _guide();
+  }
 
   _ApplianceSpec get _currentAppliance => _mode == _HomeMode.explore
       ? _kAppliances[_selectedIndex]
@@ -221,13 +271,13 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       : _quizSolved;
 
   String _prefixFor(_ApplianceId id) => switch (id) {
-        _ApplianceId.lamp => 'home_lamp',
-        _ApplianceId.tv => 'home_tv',
-        _ApplianceId.fan => 'home_fan',
-        _ApplianceId.ac => 'home_ac',
-        _ApplianceId.faucet => 'home_faucet',
-        _ApplianceId.flashlight => 'home_flash',
-      };
+    _ApplianceId.lamp => 'home_lamp',
+    _ApplianceId.tv => 'home_tv',
+    _ApplianceId.fan => 'home_fan',
+    _ApplianceId.ac => 'home_ac',
+    _ApplianceId.faucet => 'home_faucet',
+    _ApplianceId.flashlight => 'home_flash',
+  };
 
   void _selectMode(_HomeMode mode) {
     if (mode == _mode) return;
@@ -237,32 +287,26 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       _quizSolved = false;
       _mood = TarsiusMood.speaking;
       if (mode == _HomeMode.explore) {
-        _feedback = _currentAppliance.howToTurnOn;
+        _feedback = _exploreHint;
       } else {
         _feedback =
             'Bagaimana cara menyalakan ${_currentAppliance.name}? Pilih alat yang tepat!';
       }
     });
-    widget.controller.speech.playGameAudio(
-      '${_prefixFor(_currentAppliance.id)}_how',
-      _feedback,
-    );
+    _guide();
   }
 
   void _selectExploreAppliance(int index) {
-    final app = _kAppliances[index];
     setState(() {
       _selectedIndex = index;
       _mood = TarsiusMood.speaking;
-      _feedback = app.howToTurnOn;
+      _feedback = _exploreHint;
     });
-    widget.controller.speech.playGameAudio(
-      '${_prefixFor(app.id)}_how',
-      app.howToTurnOn,
-    );
+    _guide();
   }
 
   void _toggleExplorePower() {
+    if (_needsPlug || _mode != _HomeMode.explore) return;
     final app = _currentAppliance;
     final nextOn = !(_isOnMap[app.id] ?? false);
     setState(() {
@@ -340,7 +384,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
               },
             ),
           ),
-          title: const Text('Rumah Pintar'),
+          title: const Text('Rumah Pintar', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -350,10 +394,12 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                     : '$_quizScore Bintang',
                 icon: _mode == _HomeMode.explore
                     ? (_isCurrentOn
-                        ? Icons.bolt_rounded
-                        : Icons.power_settings_new_rounded)
+                          ? Icons.bolt_rounded
+                          : Icons.power_settings_new_rounded)
                     : Icons.star_rounded,
-                emphasized: _isCurrentOn || _quizScore > 0,
+                emphasized: _mode == _HomeMode.explore
+                    ? _isCurrentOn
+                    : _quizScore > 0,
               ),
             ),
           ],
@@ -372,10 +418,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Mode Switcher
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.center,
+                        StoryModes(
                           children: [
                             StoryActionButton(
                               label: 'Coba Sendiri',
@@ -406,26 +449,26 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                             children: [
                               for (var i = 0; i < _kAppliances.length; i++)
                                 ChoiceChip(
+                                  showCheckmark: false,
                                   avatar: Icon(
                                     _kAppliances[i].icon,
                                     size: 18,
                                     color: i == _selectedIndex
-                                        ? Colors.white
-                                        : _kAppliances[i].accentColor,
+                                        ? palette.onJunglePrimary
+                                        : palette.inkSecondary,
                                   ),
                                   label: Text(
                                     _kAppliances[i].name,
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: i == _selectedIndex
-                                          ? Colors.white
+                                          ? palette.onJunglePrimary
                                           : null,
                                     ),
                                   ),
                                   selected: i == _selectedIndex,
-                                  selectedColor: _kAppliances[i].accentColor,
-                                  onSelected: (_) =>
-                                      _selectExploreAppliance(i),
+                                  selectedColor: palette.junglePrimary,
+                                  onSelected: (_) => _selectExploreAppliance(i),
                                 ),
                             ],
                           ),
@@ -435,15 +478,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                         // Main Interactive Stage Card
                         Container(
                           padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: palette.elevatedSurface,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.cardRadius),
-                            border: Border.all(
-                              color: app.accentColor.withValues(alpha: 0.75),
-                              width: 2.4,
-                            ),
-                          ),
+                          decoration: AppTheme.paper(palette),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -453,8 +488,9 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                                   TarsiusMascot(
                                     size: 56,
                                     mood: _mood,
-                                    onTap: () => widget.controller.speech
-                                        .speak(_feedback),
+                                    onTap: () => widget.controller.speech.speak(
+                                      _feedback,
+                                    ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -464,18 +500,18 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                                       children: [
                                         Text(
                                           app.name,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge,
                                         ),
                                         const SizedBox(height: 2),
                                         Semantics(
                                           liveRegion: true,
                                           child: Text(
                                             _feedback,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
                                           ),
                                         ),
                                       ],
@@ -530,14 +566,25 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
       child: AspectRatio(
         aspectRatio: 4 / 3,
         child: RepaintBoundary(
-          child: CustomPaint(
-            key: const ValueKey('appliance-stage-canvas'),
-            isComplex: true,
-            painter: _ApplianceScenePainter(
-              id: app.id,
-              isOn: _isCurrentOn,
-            ),
-          ),
+          child: app.usesPlug
+              ? _PowerCordScene(
+                  key: ValueKey((_mode, app.id)),
+                  appliance: app,
+                  connected: !_needsPlug,
+                  isOn: _isCurrentOn,
+                  onConnect: _needsPlug ? () => _setConnection(true) : null,
+                  onPower: _mode == _HomeMode.explore && !_needsPlug
+                      ? _toggleExplorePower
+                      : null,
+                )
+              : CustomPaint(
+                  key: const ValueKey('appliance-stage-canvas'),
+                  isComplex: true,
+                  painter: _ApplianceScenePainter(
+                    id: app.id,
+                    isOn: _isCurrentOn,
+                  ),
+                ),
         ),
       ),
     );
@@ -560,7 +607,11 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Alat Pengendali: ${tool.label}',
+                  app.usesPlug
+                      ? (_needsPlug
+                            ? '1. Sambungkan kabel'
+                            : '2. ${tool.label}')
+                      : 'Alat Pengendali: ${tool.label}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 10),
@@ -573,8 +624,20 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                       ? StoryButtonVariant.coral
                       : StoryButtonVariant.jungle,
                   fullWidth: true,
-                  onPressed: _toggleExplorePower,
+                  onPressed: _needsPlug ? null : _toggleExplorePower,
                 ),
+                if (_needsPlug) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Bisa juga ketuk steker, lalu ketuk stopkontak.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ] else if (app.usesPlug && !_isCurrentOn)
+                  TextButton.icon(
+                    onPressed: () => _setConnection(false),
+                    icon: const Icon(Icons.power_off_rounded),
+                    label: const Text('Lepas steker'),
+                  ),
               ],
             ),
           ),
@@ -610,7 +673,9 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        app.safetyTip,
+                        app.usesPlug
+                            ? 'Main di layar saja. Biarkan orang dewasa yang memasang kabel listrik di rumah. ${app.safetyTip}'
+                            : app.safetyTip,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -716,10 +781,7 @@ class _HomeAppliancesScreenState extends State<HomeAppliancesScreen> {
 }
 
 class _ApplianceScenePainter extends CustomPainter {
-  const _ApplianceScenePainter({
-    required this.id,
-    required this.isOn,
-  });
+  const _ApplianceScenePainter({required this.id, required this.isOn});
 
   final _ApplianceId id;
   final bool isOn;
@@ -738,11 +800,9 @@ class _ApplianceScenePainter extends CustomPainter {
 
     switch (id) {
       case _ApplianceId.lamp:
-        _paintLamp(canvas, w, h);
-      case _ApplianceId.tv:
-        _paintTv(canvas, w, h);
       case _ApplianceId.fan:
-        _paintFan(canvas, w, h);
+      case _ApplianceId.tv:
+        _paintRoom(canvas, size);
       case _ApplianceId.ac:
         _paintAc(canvas, w, h);
       case _ApplianceId.faucet:
@@ -752,94 +812,49 @@ class _ApplianceScenePainter extends CustomPainter {
     }
   }
 
-  void _paintLamp(Canvas canvas, double w, double h) {
-    // Dark room when OFF, bright cozy cream room when ON!
+  void _paintRoom(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 400);
+    final lit = id == _ApplianceId.lamp && isOn;
+    const wall = Rect.fromLTWH(0, 0, 400, 300);
     canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
+      wall,
       Paint()
-        ..color = isOn ? const Color(0xFFFFF8DC) : const Color(0xFF1E293B),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: lit
+              ? const [Color(0xffffdfa0), Color(0xfffff6d2)]
+              : const [Color(0xffb9dbdf), Color(0xffeff8ef)],
+        ).createShader(wall),
     );
-
-    final center = Offset(w * 0.50, h * 0.44);
-    if (isOn) {
-      // Warm glowing light halo + rays
-      canvas.drawCircle(
-        center,
-        w * 0.34,
-        Paint()..color = const Color(0xFFFFE066).withValues(alpha: 0.35),
-      );
-      canvas.drawCircle(
-        center,
-        w * 0.22,
-        Paint()..color = const Color(0xFFFFD43B).withValues(alpha: 0.48),
-      );
-      final rayPaint = Paint()
-        ..color = const Color(0xFFFFB703)
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round;
-      for (var i = 0; i < 8; i++) {
-        final a = i * math.pi / 4;
-        canvas.drawLine(
-          Offset(center.dx + math.cos(a) * w * 0.16, center.dy + math.sin(a) * w * 0.16),
-          Offset(center.dx + math.cos(a) * w * 0.24, center.dy + math.sin(a) * w * 0.24),
-          rayPaint,
-        );
-      }
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 207, 400, 93),
+      Paint()..color = const Color(0xffedc598),
+    );
+    canvas.drawLine(
+      const Offset(0, 208),
+      const Offset(400, 208),
+      Paint()
+        ..color = const Color(0xffd09d73)
+        ..strokeWidth = 5,
+    );
+    canvas.drawOval(
+      const Rect.fromLTWH(31, 234, 190, 27),
+      Paint()..color = const Color(0x280d373b),
+    );
+    if (id == _ApplianceId.tv) {
+      canvas.translate(-32, 42);
+      _paintTv(canvas, 327, 252);
+    } else if (id == _ApplianceId.lamp) {
+      _drawLamp(canvas, isOn);
+    } else {
+      _drawStand(canvas, isOn);
     }
-
-    // Hanging cord
-    canvas.drawLine(Offset(w * 0.50, 0), Offset(w * 0.50, h * 0.24), _stroke(4));
-    // Socket cap
-    final cap = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(w * 0.50, h * 0.26), width: w * 0.14, height: h * 0.10),
-      const Radius.circular(6),
-    );
-    canvas.drawRRect(cap, Paint()..color = const Color(0xFF94A3B8));
-    canvas.drawRRect(cap, _stroke(2.6));
-
-    // Lightbulb glass
-    canvas.drawCircle(
-      center,
-      w * 0.12,
-      Paint()..color = isOn ? const Color(0xFFFFE066) : const Color(0xFF64748B),
-    );
-    canvas.drawCircle(center, w * 0.12, _stroke(3.0));
-
-    // Wall switch illustration on right side
-    final swBox = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.78, h * 0.58, w * 0.13, h * 0.24),
-      const Radius.circular(8),
-    );
-    canvas.drawRRect(swBox, Paint()..color = Colors.white);
-    canvas.drawRRect(swBox, _stroke(2.2));
-    final rocker = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        w * 0.81,
-        isOn ? h * 0.62 : h * 0.70,
-        w * 0.07,
-        h * 0.09,
-      ),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(
-      rocker,
-      Paint()..color = isOn ? const Color(0xFF24B47E) : const Color(0xFFCBD5E1),
-    );
-    canvas.drawRRect(rocker, _stroke(1.8));
+    canvas.restore();
   }
 
   void _paintTv(Canvas canvas, double w, double h) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
-      Paint()..color = const Color(0xFFEFF6FF),
-    );
-    // TV stand table
-    canvas.drawRect(
-      Rect.fromLTWH(0, h * 0.76, w, h * 0.24),
-      Paint()..color = const Color(0xFFD6A87C),
-    );
-    canvas.drawLine(Offset(0, h * 0.76), Offset(w, h * 0.76), _stroke(2.6));
-
     // TV outer frame
     final frame = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.16, h * 0.16, w * 0.68, h * 0.54),
@@ -849,8 +864,16 @@ class _ApplianceScenePainter extends CustomPainter {
     canvas.drawRRect(frame, _stroke(3.0));
 
     // TV legs
-    canvas.drawLine(Offset(w * 0.34, h * 0.70), Offset(w * 0.28, h * 0.78), _stroke(5));
-    canvas.drawLine(Offset(w * 0.66, h * 0.70), Offset(w * 0.72, h * 0.78), _stroke(5));
+    canvas.drawLine(
+      Offset(w * 0.34, h * 0.70),
+      Offset(w * 0.28, h * 0.78),
+      _stroke(5),
+    );
+    canvas.drawLine(
+      Offset(w * 0.66, h * 0.70),
+      Offset(w * 0.72, h * 0.78),
+      _stroke(5),
+    );
 
     // TV Screen
     final screen = RRect.fromRectAndRadius(
@@ -903,65 +926,6 @@ class _ApplianceScenePainter extends CustomPainter {
       5,
       Paint()..color = isOn ? const Color(0xFF24B47E) : const Color(0xFFFF5A5F),
     );
-  }
-
-  void _paintFan(Canvas canvas, double w, double h) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
-      Paint()..color = isOn ? const Color(0xFFE0F7FA) : const Color(0xFFF8FAFC),
-    );
-
-    final headCenter = Offset(w * 0.44, h * 0.42);
-    final r = math.min(w, h) * 0.26;
-
-    // Stand pole & base
-    canvas.drawLine(
-      Offset(headCenter.dx, headCenter.dy + r),
-      Offset(headCenter.dx, h * 0.80),
-      _stroke(8)..color = const Color(0xFF475569),
-    );
-    final base = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(headCenter.dx, h * 0.82), width: w * 0.32, height: h * 0.10),
-      const Radius.circular(12),
-    );
-    canvas.drawRRect(base, Paint()..color = const Color(0xFF24B47E));
-    canvas.drawRRect(base, _stroke(2.6));
-
-    // Fan cage
-    canvas.drawCircle(headCenter, r, Paint()..color = Colors.white);
-
-    // 3 fan blades
-    final bladeOffset = isOn ? 0.5 : 0.0;
-    for (var i = 0; i < 3; i++) {
-      final a = bladeOffset + i * (2 * math.pi / 3);
-      final bladeCenter = Offset(
-        headCenter.dx + math.cos(a) * r * 0.48,
-        headCenter.dy + math.sin(a) * r * 0.48,
-      );
-      canvas.drawCircle(
-        bladeCenter,
-        r * 0.34,
-        Paint()..color = isOn ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8),
-      );
-    }
-    canvas.drawCircle(headCenter, r * 0.18, Paint()..color = const Color(0xFF24B47E));
-    canvas.drawCircle(headCenter, r, _stroke(3.0));
-
-    // Cool breeze lines when ON!
-    if (isOn) {
-      final windPaint = Paint()
-        ..color = const Color(0xFF0EA5E9)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round;
-      for (var i = 0; i < 3; i++) {
-        final y = h * (0.28 + i * 0.14);
-        final path = Path()
-          ..moveTo(w * 0.68, y)
-          ..quadraticBezierTo(w * 0.78, y - 10, w * 0.88, y);
-        canvas.drawPath(path, windPaint);
-      }
-    }
   }
 
   void _paintAc(Canvas canvas, double w, double h) {
@@ -1047,7 +1011,11 @@ class _ApplianceScenePainter extends CustomPainter {
         Paint()..color = const Color(0xFF38BDF8),
       );
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(w * 0.54, h * 0.74), width: w * 0.34, height: h * 0.08),
+        Rect.fromCenter(
+          center: Offset(w * 0.54, h * 0.74),
+          width: w * 0.34,
+          height: h * 0.08,
+        ),
         Paint()..color = const Color(0xFF7DD3FC),
       );
     }

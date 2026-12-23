@@ -9,6 +9,7 @@ import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
+import '../widgets/word_illustration.dart';
 
 class AlphabetTracingScreen extends StatefulWidget {
   const AlphabetTracingScreen({
@@ -271,7 +272,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
               },
             ),
           ),
-          title: const Text('Taman Alfabet & Tracing'),
+          title: const Text('Menulis Huruf', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -301,22 +302,7 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                         // Guided tracing studio card
                         Container(
                           padding: const EdgeInsets.all(22),
-                          decoration: BoxDecoration(
-                            color: palette.elevatedSurface,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.cardRadius),
-                            border: Border.all(
-                              color: palette.oceanBlue,
-                              width: 2.6,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: palette.oceanShadow,
-                                offset: const Offset(0, 6),
-                                blurRadius: 0,
-                              ),
-                            ],
-                          ),
+                          decoration: AppTheme.paper(palette),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -335,74 +321,13 @@ class _AlphabetTracingScreenState extends State<AlphabetTracingScreen>
                                         onTap: _speakCurrent,
                                       ),
                                       const SizedBox(width: 12),
-                                      Container(
-                                        width: 56,
-                                        height: 56,
-                                        decoration: BoxDecoration(
-                                          color: letter.bgColor,
-                                          borderRadius:
-                                              BorderRadius.circular(18),
-                                          border: Border.all(
-                                            color: letter.accentColor
-                                                .withValues(alpha: 0.45),
-                                            width: 2.2,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          letter.icon,
-                                          size: 32,
-                                          color: letter.accentColor,
-                                        ),
-                                      ),
+                                      WordPictureBadge(word: letter.word, size: 58),
                                       const SizedBox(width: 12),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Huruf ${letter.upper} untuk ${letter.word}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .headlineMedium,
-                                          ),
-                                          const SizedBox(height: 4),
-                                          GestureDetector(
-                                            onTap: _speakCurrent,
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: 4,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: palette.oceanBlue
-                                                    .withValues(alpha: 0.14),
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    Icons.volume_up_rounded,
-                                                    size: 16,
-                                                    color: palette.oceanBlue,
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                  Text(
-                                                    'Suara: "${letter.upper} untuk ${letter.word}"',
-                                                    style: TextStyle(
-                                                      fontSize: 13.5,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      color: palette.oceanBlue,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                                      Flexible(
+                                        child: Text(
+                                          'Huruf ${letter.upper} untuk ${letter.word}',
+                                          style: Theme.of(context).textTheme.titleLarge,
+                                        ),
                                       ),
                                     ],
                                   ),

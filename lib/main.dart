@@ -93,7 +93,7 @@ class _LoadingStateScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Memuat buku belajar PustakaCilik dari perangkat...',
+                  'Tarsius sedang menyiapkan buku…',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),

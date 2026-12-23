@@ -522,7 +522,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
               },
             ),
           ),
-          title: const Text('Kebun Angka 0-10'),
+          title: const Text('Kebun Angka 0-10', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -579,13 +579,10 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
   }
 
   Widget _buildTabSwitcher() {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.center,
+    return StoryModes(
       children: [
         StoryActionButton(
-          label: 'Tracing Angka 0-9',
+          label: 'Tulis Angka 0-9',
           icon: Icons.brush_rounded,
           variant: _tab == _NumberTab.trace
               ? StoryButtonVariant.jungle
@@ -654,18 +651,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.junglePrimary, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.jungleShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1032,18 +1018,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
 
     return Container(
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.oceanBlue, width: 2.6),
-        boxShadow: [
-          BoxShadow(
-            color: palette.oceanShadow,
-            offset: const Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1220,18 +1195,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.mangoShadow, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.mangoShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1381,18 +1345,7 @@ class _NumberGardenScreenState extends State<NumberGardenScreen>
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.coralRed, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.coralShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

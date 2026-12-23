@@ -184,7 +184,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
               },
             ),
           ),
-          title: const Text('Taman Hijaiyah'),
+          title: const Text('Taman Hijaiyah', maxLines: 2),
           actions: [
             if (_tab == _PlaygroundTab.quiz)
               Padding(
@@ -235,10 +235,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
   }
 
   Widget _buildModeSwitcher(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.center,
+    return StoryModes(
       children: [
         StoryActionButton(
           label: 'Sentuh & Dengar',
@@ -283,18 +280,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
         // Giant interactive showcase card
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.junglePrimary, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.jungleShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             children: [
               Wrap(
@@ -440,18 +426,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
   Widget _buildQuizPlayground(BuildContext context, AppPalette palette) {
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.oceanBlue, width: 2.6),
-        boxShadow: [
-          BoxShadow(
-            color: palette.oceanShadow,
-            offset: const Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -577,18 +552,7 @@ class _HijaiyahPlaygroundScreenState extends State<HijaiyahPlaygroundScreen> {
 
     return Container(
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.coralRed, width: 2.6),
-        boxShadow: [
-          BoxShadow(
-            color: palette.coralShadow,
-            offset: const Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

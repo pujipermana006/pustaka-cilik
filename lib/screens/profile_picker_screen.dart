@@ -8,10 +8,7 @@ import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 
 class ProfilePickerScreen extends StatefulWidget {
-  const ProfilePickerScreen({
-    super.key,
-    required this.controller,
-  });
+  const ProfilePickerScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -26,11 +23,7 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
   String? _validationError;
   bool _showCreateForm = false;
 
-  static const List<String> _ageBands = [
-    '3-4 tahun',
-    '4-5 tahun',
-    '6-7 tahun',
-  ];
+  static const List<String> _ageBands = ['3-4 tahun', '4-5 tahun', '6-7 tahun'];
 
   @override
   void dispose() {
@@ -75,32 +68,52 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: Row(
-            children: [
-              const TarsiusMascot(size: 46, mood: TarsiusMood.happy),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  'PustakaCilik',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                  overflow: TextOverflow.ellipsis,
+          toolbarHeight: 72,
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.auto_stories_rounded,
+                  color: palette.junglePrimary,
+                  size: 32,
                 ),
-              ),
-            ],
+                const SizedBox(width: 9),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Pustaka',
+                        style: TextStyle(color: palette.junglePrimary),
+                      ),
+                      TextSpan(
+                        text: 'Cilik',
+                        style: TextStyle(color: palette.terracottaSecondary),
+                      ),
+                    ],
+                  ),
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+              ],
+            ),
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: StoryActionButton(
-                label:
-                    widget.controller.isDarkMode ? 'Mode Siang' : 'Mode Malam',
-                icon: widget.controller.isDarkMode
-                    ? Icons.wb_sunny_rounded
-                    : Icons.nights_stay_rounded,
+              padding: const EdgeInsets.only(right: 16),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: palette.inkPrimary,
+                ),
+                label: Text(
+                  widget.controller.isDarkMode ? 'Mode Siang' : 'Mode Malam',
+                ),
+                icon: Icon(
+                  widget.controller.isDarkMode
+                      ? Icons.wb_sunny_rounded
+                      : Icons.nights_stay_rounded,
+                ),
                 onPressed: widget.controller.toggleThemeMode,
-                semanticLabel: widget.controller.isDarkMode
-                    ? 'Ganti ke Mode Siang'
-                    : 'Ganti ke Mode Malam',
               ),
             ),
           ],
@@ -116,20 +129,26 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
                   horizontalPad,
                   14,
                   horizontalPad,
-                  32 + MediaQuery.viewInsetsOf(context).bottom,
+                  32,
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 980),
+                    constraints: BoxConstraints(
+                      maxWidth: isWide ? 1080 : 490,
+                      minHeight: (constraints.maxHeight - 46).clamp(
+                        0.0,
+                        double.infinity,
+                      ),
+                    ),
                     child: isWide
                         ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
-                                flex: 5,
-                                child: _buildWelcomeHero(context, palette),
+                                flex: 7,
+                                child: _buildWelcomeHero(isWide),
                               ),
-                              const SizedBox(width: 28),
+                              const SizedBox(width: 48),
                               Expanded(
                                 flex: 6,
                                 child: _buildProfilePanel(
@@ -144,8 +163,8 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _buildWelcomeHero(context, palette),
-                              const SizedBox(height: 22),
+                              _buildWelcomeHero(isWide),
+                              const SizedBox(height: 16),
                               _buildProfilePanel(
                                 context,
                                 palette,
@@ -164,89 +183,43 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
     );
   }
 
-  Widget _buildWelcomeHero(BuildContext context, AppPalette palette) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            palette.junglePrimary,
-            Color.alphaBlend(
-              palette.oceanBlue.withValues(alpha: 0.28),
-              palette.junglePrimary,
+  Widget _buildWelcomeHero(bool wide) {
+    void greet() => widget.controller.speech.playClip(
+      'sfx_welcome',
+      'Halo teman kecil! Aku Tarsius. Ayo bermain membaca bersama!',
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label: 'Dengarkan sapaan Tarsius',
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(48),
+            onTap: greet,
+            child: Image.asset(
+              'assets/images/story/welcome.webp',
+              height: wide
+                  ? null
+                  : (MediaQuery.sizeOf(context).height * .23).clamp(120, 210),
+              fit: BoxFit.contain,
             ),
-          ],
+          ),
         ),
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.jungleShadow, width: 2.4),
-        boxShadow: [
-          BoxShadow(
-            color: palette.jungleShadow,
-            offset: const Offset(0, 6),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              shape: BoxShape.circle,
-            ),
-            child: TarsiusMascot(
-              size: 112,
-              mood: TarsiusMood.happy,
-              semanticLabel: 'Tarsius Kecil menyambut anak di PustakaCilik',
-              onTap: () {
-                widget.controller.speech.playClip(
-                  'sfx_welcome',
-                  'Halo teman kecil! Aku Tarsius. Ayo bermain membaca bersama!',
-                );
-              },
-            ),
-          ),
+        if (wide) ...[
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: palette.elevatedSurface,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              'Halo! Aku Tarsius Kecil. Yuk jelajahi Pulau Bunyi, Suku Kata, dan Kata tanpa iklan dan tanpa kalah!',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: palette.inkPrimary,
-                  ),
-            ),
+          Text(
+            'Halo, aku Tarsius!',
+            style: Theme.of(context).textTheme.headlineLarge,
+            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              _MiniFeaturePill(
-                icon: Icons.volume_up_rounded,
-                label: 'Suara Indonesia',
-              ),
-              _MiniFeaturePill(
-                icon: Icons.wifi_off_rounded,
-                label: 'Bisa Offline',
-              ),
-              _MiniFeaturePill(
-                icon: Icons.favorite_rounded,
-                label: 'Tanpa Timer',
-              ),
-            ],
+          TextButton.icon(
+            onPressed: greet,
+            icon: const Icon(Icons.volume_up_rounded),
+            label: const Text('Dengar sapaanku'),
           ),
         ],
-      ),
+      ],
     );
   }
 
@@ -259,58 +232,14 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (profiles.isEmpty) ...[
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: palette.elevatedSurface,
-              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-              border: Border.all(color: palette.controlBorder, width: 2),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: palette.mangoAccent.withValues(alpha: 0.24),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.child_care_rounded,
-                    color: palette.mangoShadow,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Belum ada profil anak di perangkat ini',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tulis nama panggilan anak di bawah supaya progres tiap anak tersimpan rapi.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ] else ...[
+        if (profiles.isNotEmpty) ...[
           Text(
-            'Siapa yang Mau Bermain?',
+            'Siapa yang mau main?',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 6),
           Text(
-            'Pilih nama anak untuk langsung masuk ke peta petualangan pulau.',
+            'Pilih namamu untuk kembali ke pulau.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 14),
@@ -324,7 +253,7 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
           ],
           if (!_showCreateForm)
             StoryActionButton(
-              label: 'Tambah Profil Adik atau Kakak',
+              label: 'Tambah pemain',
               icon: Icons.add_circle_rounded,
               variant: StoryButtonVariant.ocean,
               onPressed: () {
@@ -346,32 +275,21 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
   ) {
     return Container(
       margin: EdgeInsets.only(top: canCancel ? 14 : 0),
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.controlBorder, width: 2.2),
-        boxShadow: [
-          BoxShadow(
-            color: palette.controlBorder,
-            offset: const Offset(0, 5),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 520 ? 20 : 32),
+      decoration: AppTheme.paper(palette),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Buat Profil Belajar Anak',
-            style: Theme.of(context).textTheme.titleLarge,
+            'Siapa namamu?',
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
           Text(
-            'Nama panggilan anak',
-            style: Theme.of(context).textTheme.labelLarge,
+            'Pakai nama panggilanmu, ya.',
+            style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           TextField(
             controller: _nameController,
             focusNode: _nameFocus,
@@ -380,9 +298,9 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitNewProfile(),
             decoration: const InputDecoration(
-              hintText: 'Contoh: Rani',
+              hintText: 'Nama panggilan',
               counterText: '',
-              prefixIcon: Icon(Icons.face_rounded),
+              prefixIcon: Icon(Icons.edit_rounded),
             ),
           ),
           if (_validationError != null) ...[
@@ -409,41 +327,30 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
             ),
           ],
           const SizedBox(height: 18),
-          Text(
-            'Usia anak saat ini',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
+          Text('Berapa usiamu?', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final band in _ageBands)
-                StoryActionButton(
-                  label: band,
-                  icon: _selectedAgeBand == band
-                      ? Icons.star_rounded
-                      : Icons.star_border_rounded,
-                  variant: _selectedAgeBand == band
-                      ? StoryButtonVariant.ocean
-                      : StoryButtonVariant.secondary,
-                  onPressed: () {
-                    setState(() {
-                      _selectedAgeBand = band;
-                    });
-                  },
-                  semanticLabel:
-                      'Rentang usia $band${_selectedAgeBand == band ? ", terpilih" : ""}',
-                ),
+              for (final band in _ageBands) ...[
+                if (band != _ageBands.first) const SizedBox(width: 8),
+                Expanded(child: _ageChoice(band, palette)),
+              ],
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           StoryActionButton(
-            label: 'Simpan Profil dan Buka Peta Pulau',
-            icon: Icons.rocket_launch_rounded,
+            label: 'Mulai bermain',
+            icon: Icons.play_arrow_rounded,
             variant: StoryButtonVariant.accent,
             fullWidth: true,
             onPressed: _submitNewProfile,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Progres tersimpan di perangkat ini.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           if (canCancel) ...[
             const SizedBox(height: 12),
@@ -462,39 +369,31 @@ class _ProfilePickerScreenState extends State<ProfilePickerScreen> {
       ),
     );
   }
-}
 
-class _MiniFeaturePill extends StatelessWidget {
-  const _MiniFeaturePill({
-    required this.icon,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.20),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+  Widget _ageChoice(String band, AppPalette palette) {
+    final selected = _selectedAgeBand == band;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 58),
+          backgroundColor: selected
+              ? palette.junglePrimary
+              : palette.elevatedSurface,
+          foregroundColor: selected
+              ? palette.onJunglePrimary
+              : palette.inkPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+          side: BorderSide(
+            color: selected ? palette.junglePrimary : palette.controlBorder,
+            width: 1.6,
           ),
-        ],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        onPressed: () => setState(() => _selectedAgeBand = band),
+        child: Text(band, textAlign: TextAlign.center),
       ),
     );
   }
@@ -526,18 +425,7 @@ class _ProfileCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.elevatedSurface,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: palette.controlBorder, width: 2.2),
-        boxShadow: [
-          BoxShadow(
-            color: palette.controlBorder,
-            offset: const Offset(0, 5),
-            blurRadius: 0,
-          ),
-        ],
-      ),
+      decoration: AppTheme.paper(palette),
       child: Row(
         children: [
           Container(
@@ -577,7 +465,6 @@ class _ProfileCard extends StatelessWidget {
           const SizedBox(width: 10),
           StoryActionButton(
             label: 'Main!',
-            icon: Icons.play_arrow_rounded,
             variant: StoryButtonVariant.accent,
             onPressed: onSelect,
             semanticLabel: 'Buka peta belajar untuk ${profile.name}',

@@ -328,7 +328,7 @@ class _CookingKitchenScreenState extends State<CookingKitchenScreen>
               },
             ),
           ),
-          title: const Text('Dapur Cilik'),
+          title: const Text('Dapur Cilik', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),

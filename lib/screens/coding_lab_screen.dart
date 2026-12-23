@@ -604,7 +604,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
               },
             ),
           ),
-          title: const Text('Lab Koding Cilik'),
+          title: const Text('Lab Koding Cilik', maxLines: 2),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -630,10 +630,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // 3 Coding Pillars Tabs
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.center,
+                        StoryModes(
                           children: [
                             StoryActionButton(
                               label: 'Jalan Panah',
@@ -666,15 +663,7 @@ class _CodingLabScreenState extends State<CodingLabScreen> {
                         // Main Lab Card
                         Container(
                           padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: palette.elevatedSurface,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.cardRadius),
-                            border: Border.all(
-                              color: palette.controlBorder,
-                              width: 2.2,
-                            ),
-                          ),
+                          decoration: AppTheme.paper(palette),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [

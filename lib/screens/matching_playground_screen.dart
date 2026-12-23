@@ -9,18 +9,10 @@ import '../widgets/story_controls.dart';
 import '../widgets/tarsius_mascot.dart';
 import '../widgets/worksheet_art.dart';
 
-enum _WorksheetMode {
-  connectLines,
-  oddOneOut,
-  stemLab,
-  circleSame,
-}
+enum _WorksheetMode { connectLines, oddOneOut, stemLab, circleSame }
 
 class MatchingPlaygroundScreen extends StatefulWidget {
-  const MatchingPlaygroundScreen({
-    super.key,
-    required this.controller,
-  });
+  const MatchingPlaygroundScreen({super.key, required this.controller});
 
   final AppController controller;
 
@@ -162,16 +154,13 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
           'sfx_lesson_done',
           'Hore! Lembar kerja selesai! Kamu hebat sekali!',
         );
-        _scheduleAutoNext(
-          () {
-            if (_mode == _WorksheetMode.connectLines) {
-              _selectWorksheet(
-                (_worksheetIndex + 1) % MatchingCatalog.worksheets.length,
-              );
-            }
-          },
-          ms: 1450,
-        );
+        _scheduleAutoNext(() {
+          if (_mode == _WorksheetMode.connectLines) {
+            _selectWorksheet(
+              (_worksheetIndex + 1) % MatchingCatalog.worksheets.length,
+            );
+          }
+        }, ms: 1450);
       } else {
         widget.controller.speech.playClip(
           'sfx_correct',
@@ -342,21 +331,15 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
           'sfx_lesson_done',
           'Hore! Semua gambar yang sama berhasil ditemukan!',
         );
-        _scheduleAutoNext(
-          () {
-            if (_mode == _WorksheetMode.circleSame) {
-              _selectFindRound(
-                (_findRoundIndex + 1) % MatchingCatalog.findSameRounds.length,
-              );
-            }
-          },
-          ms: 1450,
-        );
+        _scheduleAutoNext(() {
+          if (_mode == _WorksheetMode.circleSame) {
+            _selectFindRound(
+              (_findRoundIndex + 1) % MatchingCatalog.findSameRounds.length,
+            );
+          }
+        }, ms: 1450);
       } else {
-        widget.controller.speech.playClip(
-          'sfx_correct',
-          'Hore, tepat sekali!',
-        );
+        widget.controller.speech.playClip('sfx_correct', 'Hore, tepat sekali!');
       }
     } else {
       setState(() {
@@ -392,7 +375,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
               },
             ),
           ),
-          title: const Text('Lembar Cocokkan & STEM'),
+          title: const Text('Lembar Cocokkan & STEM', maxLines: 2),
           actions: [
             if (_mode == _WorksheetMode.oddOneOut)
               Padding(
@@ -431,12 +414,18 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                         switch (_mode) {
                           _WorksheetMode.connectLines =>
                             _buildConnectLinesSection(context, palette),
-                          _WorksheetMode.oddOneOut =>
-                            _buildOddOneOutSection(context, palette),
-                          _WorksheetMode.stemLab =>
-                            _buildStemLabSection(context, palette),
-                          _WorksheetMode.circleSame =>
-                            _buildCircleSameSection(context, palette),
+                          _WorksheetMode.oddOneOut => _buildOddOneOutSection(
+                            context,
+                            palette,
+                          ),
+                          _WorksheetMode.stemLab => _buildStemLabSection(
+                            context,
+                            palette,
+                          ),
+                          _WorksheetMode.circleSame => _buildCircleSameSection(
+                            context,
+                            palette,
+                          ),
                         },
                       ],
                     ),
@@ -451,10 +440,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
   }
 
   Widget _buildModeSwitcher() {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.center,
+    return StoryModes(
       children: [
         StoryActionButton(
           label: 'Tarik Garis',
@@ -511,35 +497,38 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            for (var i = 0; i < MatchingCatalog.worksheets.length; i++)
-              _FilterChip(
-                label:
-                    '${MatchingCatalog.worksheets[i].numberLabel}: ${MatchingCatalog.worksheets[i].title}',
-                selected: i == _worksheetIndex,
-                onTap: () => _selectWorksheet(i),
+        DropdownButtonFormField<int>(
+          initialValue: _worksheetIndex,
+          key: ValueKey(_worksheetIndex),
+          isExpanded: true,
+          selectedItemBuilder: (context) => [
+            for (final sheet in MatchingCatalog.worksheets)
+              Center(
+                child: Text(
+                  sheet.numberLabel,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
           ],
+          itemHeight: null,
+          items: [
+            for (final (index, sheet) in MatchingCatalog.worksheets.indexed)
+              DropdownMenuItem(
+                value: index,
+                child: Text(
+                  '${sheet.numberLabel} · ${sheet.title}',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+          ],
+          onChanged: (value) {
+            if (value != null) _selectWorksheet(value);
+          },
         ),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.controlBorder, width: 2.4),
-            boxShadow: [
-              BoxShadow(
-                color: palette.controlBorder,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -613,7 +602,8 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                     icon: Icons.arrow_forward_rounded,
                     variant: StoryButtonVariant.accent,
                     onPressed: () {
-                      final next = (_worksheetIndex + 1) %
+                      final next =
+                          (_worksheetIndex + 1) %
                           MatchingCatalog.worksheets.length;
                       _selectWorksheet(next);
                     },
@@ -663,18 +653,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.coralRed, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.coralShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -712,11 +691,11 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                     itemCount: round.items.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 1.05,
-                    ),
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          childAspectRatio: 1.05,
+                        ),
                     itemBuilder: (context, idx) {
                       final item = round.items[idx];
                       final isCorrectPicked =
@@ -733,18 +712,21 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: isCorrectPicked
-                                  ? palette.junglePrimary
-                                      .withValues(alpha: 0.18)
+                                  ? palette.junglePrimary.withValues(
+                                      alpha: 0.18,
+                                    )
                                   : (isWrongPicked
-                                      ? palette.coralRed.withValues(alpha: 0.16)
-                                      : palette.warmSurface),
+                                        ? palette.coralRed.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : palette.warmSurface),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
                                 color: isCorrectPicked
                                     ? palette.junglePrimary
                                     : (isWrongPicked
-                                        ? palette.coralRed
-                                        : palette.controlBorder),
+                                          ? palette.coralRed
+                                          : palette.controlBorder),
                                 width: isCorrectPicked ? 3.6 : 2.2,
                               ),
                               boxShadow: [
@@ -770,9 +752,9 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
                                     ),
                                   ],
                                 ),
@@ -871,18 +853,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.mangoShadow, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: palette.mangoShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -971,13 +942,15 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                       _StemChoiceCard(
                         isCorrect:
                             _stemAnsweredCorrect && i == round.correctIndex,
-                        isWrong:
-                            !_stemAnsweredCorrect && _stemPickedIndex == i,
+                        isWrong: !_stemAnsweredCorrect && _stemPickedIndex == i,
                         onTap: () => _handleStemPick(i),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _TokenArtBox(token: round.choiceTokens[i], size: 74),
+                            _TokenArtBox(
+                              token: round.choiceTokens[i],
+                              size: 74,
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               round.choiceTokens[i].label,
@@ -1038,8 +1011,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                       _StemChoiceCard(
                         isCorrect:
                             _stemAnsweredCorrect && i == round.correctIndex,
-                        isWrong:
-                            !_stemAnsweredCorrect && _stemPickedIndex == i,
+                        isWrong: !_stemAnsweredCorrect && _stemPickedIndex == i,
                         onTap: () => _handleStemPick(i),
                         child: SizedBox(
                           width: 112,
@@ -1119,18 +1091,7 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.oceanBlue, width: 2.4),
-            boxShadow: [
-              BoxShadow(
-                color: palette.oceanShadow,
-                offset: const Offset(0, 6),
-                blurRadius: 0,
-              ),
-            ],
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             children: [
               Wrap(
@@ -1186,15 +1147,15 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                             color: isFound
                                 ? palette.junglePrimary.withValues(alpha: 0.16)
                                 : (isWrong
-                                    ? palette.coralRed.withValues(alpha: 0.14)
-                                    : palette.warmSurface),
+                                      ? palette.coralRed.withValues(alpha: 0.14)
+                                      : palette.warmSurface),
                             borderRadius: BorderRadius.circular(22),
                             border: Border.all(
                               color: isFound
                                   ? palette.junglePrimary
                                   : (isWrong
-                                      ? palette.coralRed
-                                      : palette.controlBorder),
+                                        ? palette.coralRed
+                                        : palette.controlBorder),
                               width: isFound ? 3.4 : 2.0,
                             ),
                           ),
@@ -1268,7 +1229,8 @@ class _MatchingPlaygroundScreenState extends State<MatchingPlaygroundScreen> {
                   variant: StoryButtonVariant.accent,
                   fullWidth: true,
                   onPressed: () {
-                    final next = (_findRoundIndex + 1) %
+                    final next =
+                        (_findRoundIndex + 1) %
                         MatchingCatalog.findSameRounds.length;
                     _selectFindRound(next);
                   },
@@ -1309,8 +1271,8 @@ class _StemChoiceCard extends StatelessWidget {
             color: isCorrect
                 ? palette.junglePrimary.withValues(alpha: 0.18)
                 : (isWrong
-                    ? palette.coralRed.withValues(alpha: 0.16)
-                    : palette.warmSurface),
+                      ? palette.coralRed.withValues(alpha: 0.16)
+                      : palette.warmSurface),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isCorrect
@@ -1392,13 +1354,13 @@ class _WorksheetConnectionBoard extends StatelessWidget {
   final ValueChanged<int> onTapLeft;
   final ValueChanged<int> onTapRight;
 
-  static const double _rowHeight = 90;
   static const double _rowGap = 14;
 
   @override
   Widget build(BuildContext context) {
     final rowCount = worksheet.pairs.length;
-    final totalHeight = rowCount * _rowHeight + (rowCount - 1) * _rowGap;
+    final rowHeight = 76.0 + MediaQuery.textScalerOf(context).scale(32);
+    final totalHeight = rowCount * rowHeight + (rowCount - 1) * _rowGap;
 
     return SizedBox(
       height: totalHeight,
@@ -1411,7 +1373,7 @@ class _WorksheetConnectionBoard extends StatelessWidget {
                 for (var i = 0; i < rowCount; i++) ...[
                   if (i > 0) const SizedBox(height: _rowGap),
                   SizedBox(
-                    height: _rowHeight,
+                    height: rowHeight,
                     child: _MatchSideCard(
                       token: worksheet.pairs[i].left,
                       isShadow: false,
@@ -1433,7 +1395,7 @@ class _WorksheetConnectionBoard extends StatelessWidget {
               size: Size(double.infinity, totalHeight),
               painter: _ConnectionLinesPainter(
                 rowCount: rowCount,
-                rowHeight: _rowHeight,
+                rowHeight: rowHeight,
                 rowGap: _rowGap,
                 connections: matchedConnections,
                 lineColors: lineColors,
@@ -1455,7 +1417,7 @@ class _WorksheetConnectionBoard extends StatelessWidget {
                           .map((e) => e.key)
                           .firstOrNull;
                       return SizedBox(
-                        height: _rowHeight,
+                        height: rowHeight,
                         child: _MatchSideCard(
                           token: pair.right,
                           isShadow: pair.rightIsShadow,
@@ -1499,19 +1461,21 @@ class _MatchSideCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final borderColor = matchedColor ??
+    final borderColor =
+        matchedColor ??
         (isSelected ? palette.mangoShadow : palette.controlBorder);
     final bgColor = matchedColor != null
         ? matchedColor!.withValues(alpha: 0.14)
         : (isSelected
-            ? palette.mangoAccent.withValues(alpha: 0.25)
-            : palette.warmSurface);
+              ? palette.mangoAccent.withValues(alpha: 0.25)
+              : palette.warmSurface);
 
     final dot = Container(
       width: 16,
       height: 16,
       decoration: BoxDecoration(
-        color: matchedColor ??
+        color:
+            matchedColor ??
             (isSelected ? palette.mangoAccent : palette.elevatedSurface),
         shape: BoxShape.circle,
         border: Border.all(color: borderColor, width: 2.5),
@@ -1533,29 +1497,45 @@ class _MatchSideCard extends StatelessWidget {
               width: (isSelected || matchedColor != null) ? 3.0 : 2.0,
             ),
           ),
-          child: Row(
-            children: [
-              if (!isLeft) ...[dot, const SizedBox(width: 8)],
-              _TokenArtBox(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final compact = box.maxWidth < 160;
+              final picture = _TokenArtBox(
                 token: token,
-                size: 62,
+                size: compact ? 46 : 62,
                 isShadow: isShadow && matchedColor == null,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isShadow && matchedColor == null ? '?' : token.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: palette.inkPrimary,
-                  ),
+              );
+              final caption = Text(
+                isShadow && matchedColor == null ? '?' : token.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 12 : 14,
+                  fontWeight: FontWeight.w800,
+                  color: palette.inkPrimary,
                 ),
-              ),
-              if (isLeft) ...[const SizedBox(width: 6), dot],
-            ],
+              );
+              if (compact) {
+                return Column(
+                  children: [
+                    Expanded(
+                      child: FittedBox(fit: BoxFit.scaleDown, child: picture),
+                    ),
+                    caption,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  if (!isLeft) ...[dot, const SizedBox(width: 8)],
+                  picture,
+                  const SizedBox(width: 8),
+                  Expanded(child: caption),
+                  if (isLeft) ...[const SizedBox(width: 6), dot],
+                ],
+              );
+            },
           ),
         ),
       ),

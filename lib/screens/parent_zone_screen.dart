@@ -275,11 +275,7 @@ class ParentZoneScreen extends StatelessWidget {
         if (!hasHistory)
           Container(
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: palette.elevatedSurface,
-              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-              border: Border.all(color: palette.controlBorder, width: 1.8),
-            ),
+            decoration: AppTheme.paper(palette),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -308,11 +304,7 @@ class ParentZoneScreen extends StatelessWidget {
         else ...[
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: palette.elevatedSurface,
-              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-              border: Border.all(color: palette.controlBorder, width: 1.8),
-            ),
+            decoration: AppTheme.paper(palette),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -331,11 +323,7 @@ class ParentZoneScreen extends StatelessWidget {
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: palette.elevatedSurface,
-              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-              border: Border.all(color: palette.controlBorder, width: 1.8),
-            ),
+            decoration: AppTheme.paper(palette),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -512,11 +500,7 @@ class ParentZoneScreen extends StatelessWidget {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: palette.elevatedSurface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            border: Border.all(color: palette.controlBorder, width: 1.8),
-          ),
+          decoration: AppTheme.paper(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
